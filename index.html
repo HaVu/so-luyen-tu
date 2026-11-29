@@ -882,6 +882,53 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .difftag[data-lv="c"]{background:rgba(240,120,50,.3)}
 .difftag[data-lv="d"]{background:rgba(220,60,50,.32)}
 .diffends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:2px}
+/* ===== Thi thử ===== */
+.thicard h3{margin:0 0 4px}
+.thiparts{margin:8px 0;padding-left:20px;line-height:1.6}
+.thinav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 10px}
+.thiq{font:600 15px/1 var(--round,inherit);color:var(--ink);cursor:pointer;min-width:36px;height:36px;padding:0 6px;border-radius:10px;background:var(--card);border:1.5px solid var(--line);box-shadow:0 2px 0 var(--line)}
+.thiq.done{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.thiq.cur{outline:3px solid #3a69c2;outline-offset:1px}
+.qhead{font-size:17px;margin-bottom:4px}
+.thizh{font-family:var(--han);font-size:28px;line-height:1.6;text-align:center;margin:6px 0}
+.thizh.small{font-size:22px}
+.thita{width:100%;box-sizing:border-box;font-size:19px;line-height:1.5;padding:10px 12px;min-height:110px;resize:vertical}
+.thichunks{font-family:var(--han);font-size:20px;text-align:center;color:var(--muted);margin:4px 0}
+.thimarks{justify-content:center;margin-top:10px;align-items:center}
+.thimk{font-family:var(--han);font-size:22px;min-width:52px}
+.thimk[aria-pressed="true"]{outline:3px solid #3a69c2;outline-offset:1px}
+.thiend{font-family:var(--han);font-size:26px;padding:0 4px}
+.thidlg{font-size:22px;line-height:1.6;margin:4px auto;max-width:640px}
+.thidlg p{margin:4px 0}
+.thidlg .py{font-size:15px;color:var(--muted)}
+.thigrp{text-align:center;margin:0 0 6px}
+.thiopts .opt{font-size:21px}
+.opt.picked{outline:3px solid #3a69c2;outline-offset:1px;background:var(--jade-soft)}
+.thibtm{justify-content:center;gap:10px;margin:12px 0;flex-wrap:wrap}
+.thibig{font-size:52px;font-weight:800;text-align:center;line-height:1.1}
+.thibig small{font-size:20px;font-weight:600;color:var(--muted)}
+.thitotal .muted{text-align:center}
+.thirow{border-top:1px solid var(--line);padding:6px 0}
+.thirow summary{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:40px;list-style:none}
+.thirow summary::-webkit-details-marker{display:none}
+.thirow summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+.thirow[open] summary::after{content:'▴'}
+.thisum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.thib{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;flex:none}
+.thib.ok{background:var(--ok-bg);color:var(--ok)} .thib.half{background:var(--warn-bg);color:var(--warn)} .thib.bad{background:var(--bad-bg);color:var(--bad)} .thib.empty{background:var(--line);color:var(--muted)}
+.thidet{padding:6px 2px 10px}
+.thidet .py{color:var(--muted);font-size:16px}
+.thiink{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+.thicell{position:relative;width:46px;height:46px;border-radius:8px;border:2px solid var(--line);background:var(--card);display:inline-block}
+.thicell .guide{position:absolute;inset:0;width:100%;height:100%}
+.thicell svg.mine{position:absolute;inset:0;width:100%;height:100%}
+.thicell svg.mine polyline{fill:none;stroke:#2d5bb0;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.thicell.ok{border-color:var(--ok)} .thicell.near{border-color:var(--warn)} .thicell.bad{border-color:var(--bad)}
+@media (max-width:960px){#navSet .navt{display:none}#navSet .navg{display:inline;font-size:20px;line-height:1}#navSet{min-width:44px}}
+@media (max-width:900px) and (min-width:441px){.brand span:last-child{display:none}}
+.navs{display:none}
+@media (max-width:440px){.top .brand{display:none}.top nav{flex:1;justify-content:space-between}}
+@media (max-width:380px){.navl{display:none}.navs{display:inline}}
 
 /* màn chờ khi mở app */
 #splash{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background-color:var(--paper);background-image:var(--art-bg,none);background-size:var(--art-bgsize,auto);transition:opacity .45s ease,visibility .45s}
@@ -905,8 +952,9 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
   <span class="sync" id="sync" role="status"></span>
   <nav aria-label="Trang">
     <button type="button" id="navHome">Hôm nay</button>
-    <button type="button" id="navPr">Luyện tập</button>
+    <button type="button" id="navPr"><span class="navl">Luyện tập</span><span class="navs">Luyện</span></button>
     <button type="button" id="navCk">Kiểm tra</button>
+    <button type="button" id="navThi"><span class="navl">Thi thử</span><span class="navs">Thi</span></button>
     <button type="button" id="navSet" aria-label="Cài đặt"><span class="navg" aria-hidden="true">⚙&#xFE0E;</span><span class="navt">Cài đặt</span></button>
   </nav>
 </header>
@@ -1304,11 +1352,13 @@ function show(name, nodes){
   $('#navSet').setAttribute('aria-current', name === 'set' ? 'page' : 'false');
   $('#navPr').setAttribute('aria-current', name === 'pr' ? 'page' : 'false');
   $('#navCk').setAttribute('aria-current', name === 'ck' ? 'page' : 'false');
+  $('#navThi').setAttribute('aria-current', name === 'thi' ? 'page' : 'false');
 }
-document.addEventListener('keydown', e => { if (!KEYS || e.metaKey || e.ctrlKey || e.altKey || (e.target && e.target.tagName === 'INPUT')) return; const f = KEYS[e.key]; if (f && e.key !== '_any') { e.preventDefault(); f(); } else if (KEYS._any && KEYS._any(e.key)) e.preventDefault(); });
+document.addEventListener('keydown', e => { if (!KEYS || e.metaKey || e.ctrlKey || e.altKey || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) return; const f = KEYS[e.key]; if (f && e.key !== '_any') { e.preventDefault(); f(); } else if (KEYS._any && KEYS._any(e.key)) e.preventDefault(); });
 $('#navHome').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(); else viewHome(); });
 $('#navSet').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewSettings(); });
 $('#navCk').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewCheck(); });
+$('#navThi').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewThi(); });
 $('#navPr').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewPractice(); });
 
 /* ================= trang chính ================= */
@@ -1977,7 +2027,7 @@ Ink.read = function(strokes, size){
   }
   return best && best.g.rating >= 2 ? best : null;
 };
-function sentAlign(cells, exp, data, size, strict){
+function sentAlign(cells, exp, data, size, strict, noRead){
   const K = cells.length, N = exp.length, memo = {};
   const G = cells.map((c, i) => exp.map((ch, j) => {
     const key = i + ch; if (key in memo) return memo[key];
@@ -2016,7 +2066,7 @@ function sentAlign(cells, exp, data, size, strict){
     ops.forEach(q => { if ((q.st === 'miss' || q.st === 'wrong') && q !== o && !q.taken){ const g = G[o.i][q.j]; if (g && g.rating >= 2 && (!own || g.rating === 3 || g.cost + 35 < own.cost) && (!bg || g.cost < bg.cost)) { bg = g; bj = q.j; } } });
     if (bj >= 0){ const q = ops.find(x => x.j === bj && (x.st === 'miss' || x.st === 'wrong')); q.taken = true; o.movedTo = bj; o.mg = bg; }
   });
-  ops.forEach(o => { if ((o.st === 'extra' || o.st === 'wrong') && o.movedTo == null){ const r = Ink.read(cells[o.i].strokes, size); if (r) o.read = r.ch; } });
+  if (!noRead) ops.forEach(o => { if ((o.st === 'extra' || o.st === 'wrong') && o.movedTo == null){ const r = Ink.read(cells[o.i].strokes, size); if (r) o.read = r.ch; } });
   return ops;
 }
 function playSent(ex, rate){
@@ -2029,6 +2079,7 @@ function playSent(ex, rate){
   step();
 }
 function exSent(ex, api){
+  const EX = ex.exam; /* Thi thử: không gợi ý, không chấm từng câu; bài thi tự lưu nét và chấm lúc nộp */
   const sent = ex.sent, hz = ex.hz, exp = hanChars(hz), dict = ex.kind === 'sd', toks = sent.tp || sent.t || [hz], from = sent.n ? 'Câu số ' + sent.n + ' của thầy. ' : '';
   /* Nét luôn được ghi theo đơn vị 140 cho mỗi ô, bất kể ô hiện to hay nhỏ, nên đổi cỡ ô giữa chừng không làm mất chữ đã viết.
      Bốn cách viết: ô nhỏ, ô vừa, ô lớn (viết thẳng vào lưới) và bảng lớn (viết từng chữ trên một bảng to, lưới chỉ còn là hàng ô xem lại). */
@@ -2063,7 +2114,14 @@ function exSent(ex, api){
     if (!resultView && mode === 'pad'){ const i = cells.findIndex(c => !c.strokes.length); select(i < 0 ? cells.length : i); }
     else cells.forEach(c => c.el.classList.remove('act'));
   }
-  addCells(Math.max(colsFor(mode), 6)); applyMode();
+  addCells(Math.max(colsFor(mode), 6));
+  if (EX){
+    (EX.cells || []).forEach((st, k) => { while (cells.length < k + 2 && cells.length < 72) addRow(); st.forEach(s2 => cells[k].strokes.push(s2.map(q => q.slice()))); cells[k].redraw(); });
+    EX.get = () => cells.filter(c => c.strokes.length).map(c => c.strokes.map(s2 => s2.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])));
+    owner.onEnd = () => { if (EX.changed) EX.changed(); };
+    padOwner.onEnd = () => { fromPad(); if (EX.changed) EX.changed(); };
+  }
+  applyMode();
   let hint = 0; const t0 = Date.now();
   const hintBtn = h('button', {type:'button', class:'btn', onclick:() => {
     if (owner.locked || hint >= 3) return; hint++;
@@ -2076,9 +2134,9 @@ function exSent(ex, api){
     h('button', {type:'button', class:'btn', onclick:() => { if (owner.locked) return; if (mode === 'pad') { pad.undo(); fromPad(); } else if (owner.last) owner.last.undo(); }}, 'Bỏ nét vừa viết'),
     h('button', {type:'button', class:'btn', onclick:() => { if (owner.locked) return; if (mode === 'pad') { pad.clear(); fromPad(); } else if (owner.last) owner.last.clear(); }}, 'Xoá ô đang viết'),
     h('button', {type:'button', class:'btn', onclick:() => { if (owner.locked) return; cells.forEach(c => c.clear()); if (mode === 'pad') select(0); }}, 'Xoá hết'),
-    hintBtn,
-    h('button', {type:'button', class:'btn', onclick:() => paperMode()}, 'Viết giấy, chụp chấm'),
-    h('button', {type:'button', class:'btn primary big', id:'btnCheck', onclick:check}, 'Chấm'));
+    EX ? null : hintBtn,
+    EX ? null : h('button', {type:'button', class:'btn', onclick:() => paperMode()}, 'Viết giấy, chụp chấm'),
+    EX ? null : h('button', {type:'button', class:'btn primary big', id:'btnCheck', onclick:check}, 'Chấm'));
   const inkOnly = c => { c.el.innerHTML = GUIDE + '<svg class="mine" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true">' + c.strokes.map(s => '<polyline points="' + (s.length > 1 ? s : [s[0], [s[0][0] + 0.1, s[0][1]]]).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '"></polyline>').join('') + '</svg>'; };
   async function check(){
     if (owner.locked) return; const written = cells.filter(c => c.strokes.length); if (!written.length) return;
@@ -2164,7 +2222,8 @@ function exSent(ex, api){
     const S2 = META().sent || (META().sent = {}), rec = S2[hz] || (S2[hz] = [0, 0, 0]); rec[0]++; if (perfect && hint < 2) rec[1]++; rec[2] = Math.round(Date.now() / 60000); Store.mark('meta');
     api.next();
   }
-  KEYS = {Enter:check};
+  KEYS = EX ? null : {Enter:check};
+  if (EX) return [h('div', {class:'prompt'}, h('p', {class:'ask'}, EX.ask || 'Dịch sang tiếng Trung, viết tay cả câu'), h('div', {class:'mean big', text:sent.m})), modeBar, grid, padWrap, tip, tools];
   const prompt = dict
     ? h('div', {class:'prompt'}, h('p', {class:'ask'}, from + 'Nghe rồi viết lại cả câu bằng chữ Hán. Viết xong mới bấm Chấm.'), h('div', {class:'row', style:'justify-content:center'}, h('button', {type:'button', class:'listen', onclick:() => playSent(ex, 1)}, 'Nghe lại'), h('button', {type:'button', class:'btn ghost', onclick:() => playSent(ex, 0.65)}, 'Nghe chậm')))
     : h('div', {class:'prompt'}, h('p', {class:'ask'}, from + 'Dịch sang tiếng Trung, viết tay cả câu. Viết xong mới bấm Chấm.'), h('div', {class:'mean big', text:sent.m}));
@@ -3169,7 +3228,7 @@ const FOOD = {
 };
 MASCOT.bao = FOOD.bao(true, true);
 /* icon đất sét cho nút (chỉ phong cách dựng bằng ảnh): gắn theo chữ trên nút, theo dõi cả nút thêm sau */
-const SKIN_IC = [[/^Nghe( lại)?$/, 'loa'], [/^Nghe chậm$/, 'ocsen'], [/^Gợi ý/, 'denbong'], [/^(Xoá|Bỏ nét)/, 'tay'], [/(Chụp|chụp chấm)/, 'mayanh'], [/thứ tự nét/, 'but'], [/^Bắt đầu học$/, 'sao'], [/^(Cấp tốc|Bắt đầu cấp tốc)$/, 'lua'], [/^Chấm$|^Chốt điểm$/, 'dung'], [/^Hôm nay$/, 'nha'], [/^Luyện tập$/, 'sach'], [/^Cài đặt$/, 'banhrang'], [/^Tiếp$|^Đã xem, tiếp$/, 'tim']];
+const SKIN_IC = [[/^Nghe( lại)?$/, 'loa'], [/^Nghe chậm$/, 'ocsen'], [/^Gợi ý/, 'denbong'], [/^(Xoá|Bỏ nét)/, 'tay'], [/(Chụp|chụp chấm)/, 'mayanh'], [/thứ tự nét/, 'but'], [/^Bắt đầu học$/, 'sao'], [/^(Cấp tốc|Bắt đầu cấp tốc)$/, 'lua'], [/^Chấm$|^Chốt điểm$/, 'dung'], [/^Hôm nay$/, 'nha'], [/^Luyện tập(Luyện)?$/, 'sach'], [/^Cài đặt$/, 'banhrang'], [/^Tiếp$|^Đã xem, tiếp$/, 'tim']];
 function skinIcons(root){
   const art = artNow(); if (!art || ART[art].has.split(' ').indexOf('ic') < 0) return;
   (root || document).querySelectorAll('button:not([data-ic]):not(.opt):not(.tok)').forEach(b => {
@@ -3977,6 +4036,260 @@ function diffAfter(S){
   box.appendChild(h('p', {class:'fine', style:'text-align:center'}, 'Mục tiêu ' + t + '% đúng · buổi này ' + pct + '%. ' + hint));
 }
 
+/* ================= Thi thử (29/11/2026) =================
+   Đề thi nằm ở data/thi/<id>.json (danh sách: data/thi/index.json). Mỗi đề gồm các phần theo thứ tự:
+   vz  dịch Việt sang Trung, viết tay vào ô (chấm bằng sentAlign với từng đáp án chấp nhận, lấy đáp án khớp nhất);
+   zv  dịch Trung sang Việt, gõ bằng bàn phím của máy (chấm theo các ý chính, mỗi ý có nhiều cách nói);
+   ord xếp cụm từ thành câu và chọn dấu cuối câu; mcq chọn A/B/C/D.
+   Làm bài không có gợi ý, không chấm từng câu; nộp xong mới chấm cả phần. Bài làm dở lưu trên máy (localStorage, gồm cả nét viết),
+   kết quả tóm tắt lưu vào meta.thi để đồng bộ theo tài khoản. Mỗi câu chấm 1, 0,5 hoặc 0 điểm; điểm cả đề quy về thang 10. */
+const Thi = {
+  K:'sotu:thi', de:{}, list:null,
+  async loadList(){ if (!this.list) this.list = fetch('data/thi/index.json').then(r => { if (!r.ok) throw new Error('thi'); return r.json(); }).catch(e => { this.list = null; throw e; }); return this.list; },
+  async load(id){ if (!this.de[id]) this.de[id] = fetch('data/thi/' + id + '.json').then(r => { if (!r.ok) throw new Error('thi'); return r.json(); }).catch(e => { delete this.de[id]; throw e; }); return this.de[id]; },
+  run(){ try { return JSON.parse(localStorage.getItem(this.K) || 'null'); } catch (e) { return null; } },
+  save(r){ try { localStorage.setItem(this.K, JSON.stringify(r)); } catch (e) {} },
+  drop(){ try { localStorage.removeItem(this.K); } catch (e) {} },
+  hist(id){ const m = META(); m.thi = m.thi || {}; return m.thi[id] || (m.thi[id] = {h:[]}); },
+  /* ---- chấm tiếng Việt theo ý ---- */
+  OLD:{'oà':'òa','oá':'óa','oả':'ỏa','oã':'õa','oạ':'ọa','oè':'òe','oé':'óe','oẻ':'ỏe','oẽ':'õe','oẹ':'ọe','uỳ':'ùy','uý':'úy','uỷ':'ủy','uỹ':'ũy','uỵ':'ụy'},
+  vnorm(s){ s = String(s || '').normalize('NFC').toLowerCase().replace(/[^0-9a-zàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ%]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return s.replace(/(oà|oá|oả|oã|oạ|oè|oé|oẻ|oẽ|oẹ|uỳ|uý|uỷ|uỹ|uỵ)(?=\s|$)/g, m => this.OLD[m]); },
+  bare(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); },
+  ideas(text, k){
+    const t = ' ' + this.vnorm(text) + ' ', tb = this.bare(t);
+    return k.map(vs => { let best = 0; vs.forEach(v => { const n = ' ' + this.vnorm(v) + ' '; if (t.indexOf(n) >= 0) best = 1; else if (best < 0.7 && tb.indexOf(this.bare(n)) >= 0) best = 0.7; }); return best; });
+  },
+  pt(r){ return r >= 0.85 ? 1 : (r >= 0.55 ? 0.5 : 0); },
+  /* ---- chấm từng phần ---- */
+  async grade(de, pi, run, prog){
+    const P = de.parts[pi], out = [];
+    for (let qi = 0; qi < P.qs.length; qi++){
+      const q = P.qs[qi], a = run.ans[P.id + '-' + qi]; if (prog) prog(qi);
+      if (P.kind === 'vz'){
+        if (!a || !a.cells || !a.cells.length) { out.push({pt:0, empty:1}); continue; }
+        const cells = a.cells.map(st => ({strokes:st})); let best = null;
+        for (let ci = 0; ci < q.a.length; ci++){
+          const exp = hanChars(q.a[ci]), data = []; for (const ch of exp) data.push(await Strokes.get(ch).catch(() => null));
+          const ops = sentAlign(cells, exp, data, 140, false, true);
+          const rs = exp.map((c, j) => { let r = 1; ops.forEach(o => { if (o.j === j && o.st === 'ok') r = 3; else if (o.j === j && o.st === 'near') r = Math.max(r, 2); else if (o.movedTo === j) r = Math.max(r, 2); }); return r; });
+          const extra = ops.filter(o => o.st === 'extra' && o.movedTo == null).length, good = rs.filter(r => r >= 2).length, ratio = good / (exp.length + extra);
+          if (!best || ratio > best.ratio) best = {ratio, ci, rs, cs:ops.filter(o => o.i >= 0).map(o => ({i:o.i, st:o.movedTo != null ? 'mv' : o.st, ch:o.j >= 0 ? exp[o.j] : (o.movedTo != null ? exp[o.movedTo] : '')}))};
+          await new Promise(r => setTimeout(r, 0));
+        }
+        out.push({pt:best.ratio >= 0.9 ? 1 : (best.ratio >= 0.6 ? 0.5 : 0), ci:best.ci, rs:best.rs, cs:best.cs, r:Math.round(best.ratio * 100)});
+      } else if (P.kind === 'zv'){
+        const t = a && a.t ? a.t.trim() : ''; if (!t) { out.push({pt:0, empty:1}); continue; }
+        const f = this.ideas(t, q.k), r = f.reduce((x, y) => x + y, 0) / f.length;
+        out.push({pt:this.pt(r), f, r:Math.round(r * 100)});
+      } else if (P.kind === 'ord'){
+        if (!a || !a.o || a.o.length !== q.c.length) { out.push({pt:0, empty:1}); continue; }
+        const strip = s => s.replace(/[，。！？、；,.!?\s]/g, ''), u = a.o.map(i => q.c[i]).join(''), okO = q.a.some(x => strip(x) === u), okE = !!a.e && q.e.indexOf(a.e) >= 0;
+        out.push({pt:okO ? (okE ? 1 : 0.5) : 0, okO, okE});
+      } else {
+        if (!a || a.c == null) { out.push({pt:0, empty:1}); continue; }
+        out.push({pt:a.c === q.a ? 1 : 0});
+      }
+    }
+    return out;
+  },
+  score(run){ let s = 0, n = 0; (run.parts || []).forEach(pi => { const R = run.res && run.res[pi]; if (!R) return; R.forEach((x, qi) => { n++; s += (run.over && run.over[pi + '-' + qi]) ? 1 : x.pt; }); }); return {s, n}; }
+};
+const thiFmt = x => String(Math.round(x * 10) / 10).replace('.', ',');
+let thiTick = null;
+async function viewThi(){
+  clearInterval(thiTick);
+  const box = h('div'); show('thi', [h('section', {class:'panel'}, h('h2', null, 'Thi thử'), h('p', {class:'muted'}, 'Làm đề thi như trên lớp: không gợi ý, làm xong cả phần mới chấm. Bài làm dở được lưu lại trên máy này.')), box]);
+  box.appendChild(h('p', {class:'muted'}, 'Đang tải đề…'));
+  let L; try { L = await Thi.loadList(); } catch (e) { box.textContent = ''; box.appendChild(h('p', {class:'verdict bad'}, 'Chưa tải được danh sách đề. Bạn kiểm tra mạng rồi mở lại mục này.')); return; }
+  if (curView !== 'thi') return; box.textContent = '';
+  const run = Thi.run();
+  if (run && !run.done){
+    const de = await Thi.load(run.id).catch(() => null);
+    if (de && curView === 'thi'){
+      const P = de.parts[run.parts[run.pi]];
+      box.appendChild(h('section', {class:'panel thicard'}, h('h3', null, 'Bài đang làm dở'), h('p', null, de.title + '. Đang ở phần ' + P.id + ', câu ' + (run.qi + 1) + '/' + P.qs.length + '.'),
+        h('div', {class:'row'}, h('button', {type:'button', class:'btn primary', onclick:() => thiRun(run, de)}, 'Làm tiếp'), h('button', {type:'button', class:'btn ghost', onclick:e => { const b = e.currentTarget; if (b.dataset.sure) { Thi.drop(); viewThi(); } else { b.dataset.sure = '1'; b.textContent = 'Bấm lần nữa để bỏ bài này'; } }}, 'Bỏ bài này'))));
+    }
+  } else if (run && run.done){
+    box.appendChild(h('section', {class:'panel thicard'}, h('h3', null, 'Bài vừa nộp'), h('div', {class:'row'}, h('button', {type:'button', class:'btn', onclick:async () => thiResult(run, await Thi.load(run.id))}, 'Xem lại bài và đáp án'))));
+  }
+  for (const it of L.list){
+    const de = await Thi.load(it.id).catch(() => null); if (!de || curView !== 'thi') continue;
+    const H = Thi.hist(it.id).h, last = H[H.length - 1], best = H.reduce((m, x) => x.full && (!m || x.d10 > m.d10) ? x : m, null);
+    const start = parts => { if (run && !run.done && !confirmLose(startBtns)) return; const r = {id:de.id, parts, pi:0, qi:0, ans:{}, sec:0, seen:{}, t0:Date.now(), shuf:{}}; Thi.save(r); thiRun(r, de); };
+    const startBtns = h('div', {class:'row'});
+    startBtns.appendChild(h('button', {type:'button', class:'btn primary', onclick:() => start(de.parts.map((p, i) => i))}, 'Làm cả đề (' + de.parts.reduce((n, p) => n + p.qs.length, 0) + ' câu)'));
+    de.parts.forEach((p, i) => startBtns.appendChild(h('button', {type:'button', class:'btn small', onclick:() => start([i])}, 'Chỉ phần ' + p.id)));
+    box.appendChild(h('section', {class:'panel thicard'}, h('h3', null, de.title), h('p', {class:'muted'}, de.sub),
+      h('ol', {class:'thiparts'}, de.parts.map(p => h('li', null, h('b', null, 'Phần ' + p.id + '. '), p.title + ' (' + p.qs.length + ' câu)'))),
+      last ? h('p', {class:'fine'}, 'Lần làm gần nhất: ' + (last.full ? thiFmt(last.d10) + ' / 10 điểm' : last.s + ' / ' + last.n + ' câu (phần ' + last.parts.join(', ') + ')') + ', ngày ' + new Date(last.t).toLocaleDateString('vi-VN') + (best && best !== last ? '. Cao nhất cả đề: ' + thiFmt(best.d10) + ' điểm' : '') + '.') : null,
+      startBtns, h('p', {class:'fine'}, de.note || '')));
+  }
+  function confirmLose(where){
+    if (where.dataset.sure) return true; where.dataset.sure = '1';
+    where.appendChild(h('p', {class:'verdict warn', style:'width:100%'}, 'Bạn đang có bài làm dở. Bấm lại để bắt đầu bài mới, bài dở sẽ bị bỏ.')); return false;
+  }
+}
+function thiRun(run, de){
+  clearInterval(thiTick);
+  const pi = run.parts[run.pi], P = de.parts[pi], N = P.qs.length; run.qi = Math.max(0, Math.min(N - 1, run.qi || 0));
+  let tLast = Date.now(); const bump = () => { const n = Date.now(); run.sec += Math.min(60, (n - tLast) / 1000); tLast = n; };
+  const saveNow = () => { bump(); Thi.save(run); };
+  if (!run.seen[pi]){
+    show('thi', [h('section', {class:'panel thiintro'}, h('span', {class:'pill'}, 'Phần ' + P.id + (run.parts.length > 1 ? ' · ' + (run.pi + 1) + '/' + run.parts.length : '')), h('h2', null, P.title + ' (' + N + ' câu)'), h('p', null, P.req),
+      P.kind === 'zv' ? h('p', {class:'fine'}, 'App chấm theo các ý chính của câu. Bạn dịch đúng ý mà khác chữ thì khi xem lại có thể bấm "Chấm oan, tính đúng".') : null,
+      P.kind === 'vz' ? h('p', {class:'fine'}, 'Câu tiếng Trung có thể dịch nhiều cách. App so với vài cách dịch phổ biến; dịch khác mà đúng thì khi xem lại bấm "Chấm oan, tính đúng".') : null,
+      h('div', {class:'center'}, h('button', {type:'button', class:'btn primary big', onclick:() => { run.seen[pi] = 1; Thi.save(run); thiRun(run, de); }}, 'Bắt đầu phần ' + P.id)),
+      h('div', {class:'center'}, h('button', {type:'button', class:'btn ghost', onclick:() => { Thi.save(run); viewThi(); }}, 'Để sau')))]);
+    return;
+  }
+  const key = qi => P.id + '-' + qi, answered = qi => { const a = run.ans[key(qi)]; return !!a && ((a.cells && a.cells.length) || (a.t && a.t.trim()) || (a.o && a.o.length === P.qs[qi].c.length) || a.c != null); };
+  let ex = null; /* câu viết tay đang mở: lấy nét trước khi rời câu */
+  let keepText = null; const collect = () => { if (keepText) keepText(); if (ex && ex.exam && ex.exam.get) { const cs = ex.exam.get(); if (cs.length) run.ans[key(run.qi)] = {cells:cs}; else delete run.ans[key(run.qi)]; } };
+  const go = qi => { collect(); run.qi = qi; saveNow(); thiRun(run, de); };
+  const timeEl = h('span', {class:'num muted'}), paintTime = () => { bump(); timeEl.textContent = fmtMin(run.sec * 1000); };
+  const qnav = h('div', {class:'thinav'}, P.qs.map((q, qi) => h('button', {type:'button', class:'thiq' + (answered(qi) ? ' done' : '') + (qi === run.qi ? ' cur' : ''), 'aria-label':'Câu ' + (qi + 1), onclick:() => go(qi)}, String(qi + 1))));
+  const q = P.qs[run.qi], A = run.ans[key(run.qi)], body = [];
+  const head = h('div', {class:'qhead'}, h('b', null, 'Câu ' + String(run.qi + 1).padStart(2, '0') + '.'));
+  if (P.kind === 'vz'){
+    ex = {kind:'sv', sent:{t:[q.a[0]], p:'', m:q.q}, hz:q.a[0], exam:{ask:'Dịch sang tiếng Trung, viết tay vào các ô', cells:A && A.cells, changed:() => { collect(); saveNow(); paintNav(); }}};
+    body.push(exSent(ex, {next(){}, grade(){}, soft(){}, count(){}}));
+  } else if (P.kind === 'zv'){
+    const ta = h('textarea', {class:'sel thita', lang:'vi', rows:4, placeholder:'Gõ bản dịch tiếng Việt…', autocapitalize:'sentences', spellcheck:'false', autocomplete:'off'});
+    ta.value = A && A.t || ''; let tm = null; const myKey = key(run.qi), keep = () => { clearTimeout(tm); if (ta.value.trim()) run.ans[myKey] = {t:ta.value}; else delete run.ans[myKey]; };
+    ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { if (!ta.isConnected) return; keep(); saveNow(); paintNav(); }, 300); });
+    ta.addEventListener('blur', () => { if (!ta.isConnected) return; keep(); saveNow(); });
+    keepText = keep;
+    body.push(h('div', {class:'prompt'}, h('p', {class:'ask'}, 'Dịch sang tiếng Việt'), h('div', {class:'thizh', lang:'zh-Hans'}, q.q)), ta);
+    setTimeout(() => { if (!isPhone()) ta.focus(); }, 60);
+  } else if (P.kind === 'ord'){
+    const sk = 'o' + pi + '-' + run.qi; if (!run.shuf[sk]) { let o = shuffle(q.c.map((c, i) => i)); if (o.every((v, i) => v === i)) o.reverse(); run.shuf[sk] = o; }
+    const st = A ? {o:(A.o || []).slice(), e:A.e || ''} : {o:[], e:''};
+    const ans = h('div', {class:'ordrow ans'}), pool = h('div', {class:'ordrow'}), marks = h('div', {class:'row thimarks'});
+    const put = () => { if (st.o.length || st.e) run.ans[key(run.qi)] = {o:st.o.slice(), e:st.e}; else delete run.ans[key(run.qi)]; saveNow(); paintNav(); paint(); };
+    function paint(){
+      ans.textContent = ''; pool.textContent = '';
+      st.o.forEach((i, k) => ans.appendChild(h('button', {type:'button', class:'tok', lang:'zh-Hans', onclick:() => { st.o.splice(k, 1); put(); }}, q.c[i])));
+      if (st.e) ans.appendChild(h('span', {class:'thiend', lang:'zh-Hans'}, st.e));
+      if (!st.o.length) ans.appendChild(h('span', {class:'muted'}, 'Chạm vào các cụm bên dưới theo đúng thứ tự'));
+      run.shuf[sk].forEach(i => { if (st.o.indexOf(i) < 0) pool.appendChild(h('button', {type:'button', class:'tok', lang:'zh-Hans', onclick:() => { st.o.push(i); put(); }}, q.c[i])); });
+      marks.textContent = ''; marks.appendChild(h('span', {class:'muted'}, 'Dấu cuối câu:'));
+      ['。', '？', '！'].forEach(m => marks.appendChild(h('button', {type:'button', class:'btn small thimk', lang:'zh-Hans', 'aria-pressed':String(st.e === m), onclick:() => { st.e = st.e === m ? '' : m; put(); }}, m)));
+    }
+    paint();
+    body.push(h('div', {class:'prompt'}, h('p', {class:'ask'}, 'Sắp xếp thành câu hoàn chỉnh'), h('p', {class:'thichunks', lang:'zh-Hans'}, q.c.join(' / '))), ans, pool, marks);
+  } else {
+    const grp = (P.groups || []).filter(g => g.at <= run.qi).pop();
+    if (grp) body.push(h('p', {class:'fine thigrp'}, grp.title));
+    if (q.q) body.push(h('div', {class:'prompt'}, h('div', {class:'thizh', lang:'zh-Hans'}, q.q)));
+    else body.push(h('div', {class:'prompt'}, h('div', {class:'thidlg', lang:'zh-Hans'}, q.d.map(l => h('p', null, h('b', null, l[0] + '：'), l[1]))), h('p', {class:'ask'}, q.ask)));
+    const opts = h('div', {class:'opts thiopts'});
+    q.o.forEach((o, i) => opts.appendChild(h('button', {type:'button', class:'opt han' + (A && A.c === i ? ' picked' : ''), lang:'zh-Hans', 'aria-pressed':String(!!A && A.c === i), onclick:() => { run.ans[key(run.qi)] = {c:i}; saveNow(); Array.from(opts.children).forEach((b, k) => { b.classList.toggle('picked', k === i); b.setAttribute('aria-pressed', String(k === i)); }); paintNav(); }}, h('span', {class:'k'}, 'ABCD'[i]), o)));
+    body.push(opts);
+  }
+  function paintNav(){ Array.from(qnav.children).forEach((b, qi) => b.classList.toggle('done', answered(qi))); }
+  const last = run.qi === N - 1, more = run.pi < run.parts.length - 1, conf = h('div');
+  const submit = () => {
+    collect(); saveNow(); const miss = P.qs.filter((x, qi) => !answered(qi)).length;
+    if (miss && !conf.dataset.sure){ conf.dataset.sure = '1'; conf.appendChild(h('p', {class:'verdict warn'}, 'Còn ' + miss + ' câu chưa làm (ô số chưa tô). Bấm nộp lần nữa nếu vẫn muốn nộp.')); bringUp(conf); return; }
+    thiSubmit(run, de);
+  };
+  const nav = h('div', {class:'row thibtm'},
+    h('button', {type:'button', class:'btn', disabled:run.qi === 0, onclick:() => go(run.qi - 1)}, 'Câu trước'),
+    last ? null : h('button', {type:'button', class:'btn primary', onclick:() => go(run.qi + 1)}, 'Câu kế'),
+    h('button', {type:'button', class:'btn' + (last ? ' primary' : ''), onclick:submit}, more ? 'Nộp phần ' + P.id + ', sang phần ' + de.parts[run.parts[run.pi + 1]].id : 'Nộp bài'));
+  show('thi', [
+    h('div', {class:'sbar'}, h('span', {class:'pill'}, 'Phần ' + P.id), h('span', {class:'muted'}, 'Câu ' + (run.qi + 1) + '/' + N), timeEl, h('button', {type:'button', class:'btn ghost', onclick:() => { collect(); saveNow(); clearInterval(thiTick); viewThi(); }}, 'Tạm dừng')),
+    qnav, h('section', {class:'panel', id:'exBox'}, head, body), nav, conf
+  ]);
+  paintTime(); thiTick = setInterval(() => { if (curView !== 'thi' || !timeEl.isConnected) { clearInterval(thiTick); return; } paintTime(); if (Math.round(run.sec) % 15 === 0) Thi.save(run); }, 1000);
+}
+async function thiSubmit(run, de){
+  clearInterval(thiTick);
+  const pi = run.parts[run.pi], P = de.parts[pi], st = h('p', {class:'muted', role:'status'}, 'Đang chấm phần ' + P.id + '…');
+  show('thi', [h('section', {class:'panel'}, h('h2', null, 'Đang chấm bài'), st)]);
+  await new Promise(r => setTimeout(r, 30));
+  run.res = run.res || {};
+  try { run.res[pi] = await Thi.grade(de, pi, run, qi => { st.textContent = 'Đang chấm phần ' + P.id + ', câu ' + (qi + 1) + '/' + P.qs.length + '…'; }); }
+  catch (e) { st.textContent = 'Chưa chấm được (có thể do mất mạng khi tải nét chữ mẫu). Bài làm vẫn được giữ, bạn thử nộp lại.'; st.className = 'verdict bad'; st.after(h('div', {class:'center'}, h('button', {type:'button', class:'btn', onclick:() => thiRun(run, de)}, 'Quay lại bài'))); return; }
+  if (run.pi < run.parts.length - 1){ run.pi++; run.qi = 0; Thi.save(run); thiRun(run, de); return; }
+  run.done = true; run.tEnd = Date.now(); Thi.save(run);
+  const sc = Thi.score(run), full = run.parts.length === de.parts.length, H = Thi.hist(de.id).h;
+  H.push({t:Date.now(), parts:run.parts.map(i => de.parts[i].id), s:sc.s, n:sc.n, full, d10:sc.s / sc.n * 10, by:run.parts.map(i => (run.res[i] || []).reduce((x, y) => x + y.pt, 0)), sec:Math.round(run.sec)});
+  if (H.length > 20) H.splice(0, H.length - 20); Store.mark('meta'); Store.flush();
+  FX.answer(sc.s / sc.n >= 0.8);
+  thiResult(run, de);
+}
+function thiInk(cells, cs){
+  return h('div', {class:'thiink'}, cells.map((st, i) => { const c = cs ? cs.find(x => x.i === i) : null, cls = c ? (c.st === 'ok' ? 'ok' : (c.st === 'near' || c.st === 'mv') ? 'near' : 'bad') : '';
+    const el = h('span', {class:'thicell ' + cls, title:c && c.ch ? 'So với chữ ' + c.ch : ''}); el.innerHTML = GUIDE + '<svg class="mine" viewBox="0 0 140 140" aria-hidden="true">' + st.map(s => '<polyline points="' + (s.length > 1 ? s : [s[0], [s[0][0] + 0.1, s[0][1]]]).map(q => q[0] + ',' + q[1]).join(' ') + '"></polyline>').join('') + '</svg>'; return el; }));
+}
+async function thiResult(run, de){
+  clearInterval(thiTick);
+  await Ck.loadPy().catch(() => null);
+  const py = t => { try { return pinyinPro.pinyin(t.replace(/[A-Za-z]+/g, ' ')).replace(/\s+([，。！？、；])/g, '$1'); } catch (e) { return ''; } };
+  const say = t => (Snd.tts ? h('button', {type:'button', class:'btn small', onclick:() => speak(t, 0.85)}, 'Nghe') : null);
+  run.over = run.over || {};
+  const total = h('div', {class:'thitotal'}), parts = h('div');
+  const paintTotal = () => {
+    const sc = Thi.score(run), full = run.parts.length === de.parts.length; total.textContent = '';
+    total.appendChild(h('div', {class:'thibig'}, full ? thiFmt(sc.s / sc.n * 10) : thiFmt(sc.s), h('small', null, full ? ' / 10 điểm' : ' / ' + sc.n + ' câu')));
+    total.appendChild(h('p', {class:'muted'}, run.parts.map(pi => 'Phần ' + de.parts[pi].id + ': ' + thiFmt((run.res[pi] || []).reduce((x, y, qi) => x + (run.over[pi + '-' + qi] ? 1 : y.pt), 0)) + '/' + de.parts[pi].qs.length).join(' · ') + ' · Thời gian ' + fmtMin(run.sec * 1000)));
+    const H = Thi.hist(de.id).h, L = H[H.length - 1]; if (L && run.tEnd && Math.abs(L.t - run.tEnd) < 600000) { L.s = sc.s; L.d10 = sc.s / sc.n * 10; Store.mark('meta'); }
+  };
+  const badge = (x, k) => { const p = run.over[k] ? 1 : x.pt; return h('span', {class:'thib ' + (x.empty && !run.over[k] ? 'empty' : p === 1 ? 'ok' : p ? 'half' : 'bad')}, x.empty && !run.over[k] ? 'Bỏ trống' : p === 1 ? (run.over[k] ? 'Tính đúng' : 'Đúng') : p ? 'Nửa điểm' : 'Sai'); };
+  const overBtn = (k, rerender) => h('button', {type:'button', class:'btn ghost small', 'aria-pressed':String(!!run.over[k]), onclick:() => { if (run.over[k]) delete run.over[k]; else run.over[k] = 1; Thi.save(run); paintTotal(); rerender(); }}, 'Chấm oan, tính đúng');
+  run.parts.forEach(pi => {
+    const P = de.parts[pi], R = run.res[pi] || [], sec = h('section', {class:'panel'}, h('h3', null, 'Phần ' + P.id + '. ' + P.title));
+    P.qs.forEach((q, qi) => {
+      const x = R[qi] || {pt:0, empty:1}, k = pi + '-' + qi, A = run.ans[P.id + '-' + qi] || {}, det = h('details', {class:'thirow'}), sum = h('summary'), inner = h('div', {class:'thidet noxh'});
+      const paintSum = () => { sum.textContent = ''; sum.appendChild(h('b', null, 'Câu ' + String(qi + 1).padStart(2, '0'))); sum.appendChild(badge(x, k)); sum.appendChild(h('span', {class:'thisum noxh', lang:P.kind === 'zv' || P.kind === 'vz' ? null : 'zh-Hans'}, P.kind === 'vz' ? q.q : P.kind === 'zv' ? q.q : P.kind === 'ord' ? q.a[0] : (q.q || q.ask))); };
+      paintSum(); det.appendChild(sum); det.appendChild(inner);
+      det.addEventListener('toggle', () => { if (det.open && !inner.childElementCount) fill(); });
+      function fill(){
+        inner.textContent = '';
+        if (P.kind === 'vz'){
+          const ans = q.a[x.ci || 0];
+          inner.appendChild(h('p', null, q.q));
+          if (A.cells && A.cells.length) inner.appendChild(h('div', null, h('p', {class:'fine'}, 'Bạn viết' + (x.r != null ? ' (khớp ' + x.r + '% đáp án gần nhất)' : '') + '. Viền xanh: đúng, vàng: gần đúng hoặc sai chỗ, đỏ: chưa đúng.'), thiInk(A.cells, x.cs)));
+          else inner.appendChild(h('p', {class:'muted'}, 'Bạn bỏ trống câu này.'));
+          const ref = h('div', {class:'refline', lang:'zh-Hans'}); let j = 0;
+          Array.from(ans).forEach(c => { if (isHan(c)) { const r = x.rs ? x.rs[j] : 1; j++; ref.appendChild(h('span', {class:'tok ' + (r >= 2 ? 'ok' : 'bad')}, c)); } else ref.appendChild(h('span', {class:'punc'}, c)); });
+          inner.appendChild(h('p', {class:'fine'}, 'Đáp án' + (x.rs ? ' (tô xanh là chữ bạn viết được)' : '')));
+          inner.appendChild(ref); inner.appendChild(h('p', {class:'py'}, py(ans)));
+          const others = q.a.filter((s, i) => i !== (x.ci || 0)); if (others.length) inner.appendChild(h('p', {class:'fine'}, 'Cách dịch khác cũng được chấp nhận: ', h('span', {lang:'zh-Hans'}, others.join('  '))));
+          inner.appendChild(h('div', {class:'row acts'}, say(ans), x.pt < 1 ? overBtn(k, () => { paintSum(); }) : null));
+        } else if (P.kind === 'zv'){
+          inner.appendChild(h('div', {class:'thizh small', lang:'zh-Hans'}, q.q)); inner.appendChild(h('p', {class:'py'}, py(q.q)));
+          inner.appendChild(h('p', null, h('b', null, 'Bạn dịch: '), A.t ? A.t : h('span', {class:'muted'}, '(bỏ trống)')));
+          inner.appendChild(h('p', null, h('b', null, 'Bản dịch tham khảo: '), q.a));
+          if (x.f){ const miss = q.k.filter((v, i) => x.f[i] < 1); if (miss.length) inner.appendChild(h('p', {class:'fine'}, 'Ý chưa thấy trong bản dịch của bạn' + (x.f.some(v => v > 0 && v < 1) ? ' (hoặc gõ thiếu dấu)' : '') + ': ' + miss.map(v => v[0]).join('; ') + '.')); }
+          inner.appendChild(h('div', {class:'row acts'}, say(q.q), x.pt < 1 ? overBtn(k, () => { paintSum(); }) : null));
+        } else if (P.kind === 'ord'){
+          inner.appendChild(h('p', {class:'thichunks', lang:'zh-Hans'}, q.c.join(' / ')));
+          inner.appendChild(h('p', null, h('b', null, 'Bạn xếp: '), A.o && A.o.length ? h('span', {lang:'zh-Hans'}, A.o.map(i => q.c[i]).join('') + (A.e || '')) : h('span', {class:'muted'}, '(bỏ trống)')));
+          if (x.okO && !x.okE) inner.appendChild(h('p', {class:'fine'}, 'Thứ tự đúng nhưng dấu cuối câu chưa đúng, được nửa điểm.'));
+          inner.appendChild(h('p', null, h('b', null, 'Đáp án: '), h('span', {lang:'zh-Hans'}, q.a[0])));
+          inner.appendChild(h('p', {class:'py'}, py(q.a[0]))); inner.appendChild(h('p', null, q.m));
+          if (q.a.length > 1) inner.appendChild(h('p', {class:'fine'}, 'Cách xếp khác cũng đúng: ', h('span', {lang:'zh-Hans'}, q.a.slice(1).join('  '))));
+          inner.appendChild(h('div', {class:'row acts'}, say(q.a[0]), x.pt < 1 ? overBtn(k, () => { paintSum(); }) : null));
+        } else {
+          if (q.q) inner.appendChild(h('div', {class:'thizh small', lang:'zh-Hans'}, q.q));
+          else inner.appendChild(h('div', {class:'thidlg', lang:'zh-Hans'}, q.d.map(l => h('p', null, h('b', null, l[0] + '：'), l[1], h('br'), h('span', {class:'py'}, py(l[1]))))), h('p', null, q.ask));
+          inner.appendChild(h('div', {class:'opts thiopts done'}, q.o.map((o, i) => h('div', {class:'opt han' + (i === q.a ? ' right' : (A.c === i ? ' wrong' : '')), lang:'zh-Hans'}, h('span', {class:'k'}, 'ABCD'[i]), o))));
+          inner.appendChild(h('p', null, (A.c == null ? 'Bạn bỏ trống. ' : A.c === q.a ? '' : 'Bạn chọn ' + 'ABCD'[A.c] + '. ') + 'Đáp án ' + 'ABCD'[q.a] + '. ' + q.m));
+        }
+      }
+      sec.appendChild(det);
+    });
+    parts.appendChild(sec);
+  });
+  paintTotal();
+  show('thi', [h('section', {class:'panel'}, h('h2', null, 'Kết quả: ' + de.title), total, h('p', {class:'fine'}, 'Chạm vào từng câu để xem bài của bạn và đáp án. ' + (de.note || ''))), parts,
+    h('div', {class:'row thibtm'}, h('button', {type:'button', class:'btn primary', onclick:() => { const r = {id:de.id, parts:run.parts.slice(), pi:0, qi:0, ans:{}, sec:0, seen:{}, t0:Date.now(), shuf:{}}; Thi.save(r); thiRun(r, de); }}, 'Làm lại'), h('button', {type:'button', class:'btn', onclick:() => viewThi()}, 'Về danh sách đề'))]);
+}
+
 
 /* ================= phiên học ================= */
 const Session = {
@@ -4222,7 +4535,7 @@ async function boot(){
     show('err', [h('h1', null, 'Chưa mở được sổ'), h('p', {class:'muted'}, 'Không đọc được dữ liệu (' + ((e && (e.code || e.message)) || 'lỗi') + '). Tiến độ của anh không bị ghi đè. Kiểm tra mạng rồi thử lại.'), h('div', {class:'row'}, h('button', {type:'button', class:'btn primary big', onclick:() => { view().textContent = ''; view().appendChild(h('p', {class:'muted', id:'bootmsg'}, 'Đang mở sổ…')); boot(); }}, 'Thử lại'))]);
   }
 }
-window.__app = {FX, Ocr, Ck, viewCheck, Bo, boGen, applyNames, SENTSALL:() => SENTS_ALL, paperAlign, viewBlitz, blitzPool, Session, exOrder, exMCQ, exType, exTones, exFlip, exIntro, exWrite, show, h, sentProgress, startSent, SENTS:() => SENTS, exSent, sentAlign, exTones, Cloud, Ink, exFree, practiceGen, readySents, SET, viewPractice, viewSettings, Store, V, Session, Strokes, Snd, segment, grade, stats, P, META, viewHome, viewPlacement, viewPlaceGroups, applyPlacement, items, newQueue, dueList, unplaced};
+window.__app = {Thi, viewThi, FX, Ocr, Ck, viewCheck, Bo, boGen, applyNames, SENTSALL:() => SENTS_ALL, paperAlign, viewBlitz, blitzPool, Session, exOrder, exMCQ, exType, exTones, exFlip, exIntro, exWrite, show, h, sentProgress, startSent, SENTS:() => SENTS, exSent, sentAlign, exTones, Cloud, Ink, exFree, practiceGen, readySents, SET, viewPractice, viewSettings, Store, V, Session, Strokes, Snd, segment, grade, stats, P, META, viewHome, viewPlacement, viewPlaceGroups, applyPlacement, items, newQueue, dueList, unplaced};
 boot();
 })();
 </script>
