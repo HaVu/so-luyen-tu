@@ -929,6 +929,11 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .prtile.pr-thi{background-image:radial-gradient(ellipse at 20% 50%,rgba(120,170,240,.28),transparent 65%)}
 .prtile.pr-thi .prtxt{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.prtile.pr-thi .prtxt>span{display:block}
 .thiphoto{display:block;max-width:100%;max-height:260px;margin:6px auto;border-radius:10px;border:1px solid var(--line)}
+.scrollpad button[hidden]{display:none}
+.scrollpad .sp-say,.scrollpad .sp-slow{width:52px;height:52px;font-size:22px;border-color:#3a69c2}
+.scrollpad .sp-say{background:#3a69c2;color:#fff}
+.scrollpad .sp-img{width:30px;height:30px;object-fit:contain;display:block;margin:auto}
+.scrollpad .sp-say .sp-img{filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 
 /* màn chờ khi mở app */
 #splash{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background-color:var(--paper);background-image:var(--art-bg,none);background-size:var(--art-bgsize,auto);transition:opacity .45s ease,visibility .45s}
@@ -3356,7 +3361,12 @@ const ScrollPad = (function(){
   const sc = () => document.querySelector('main');
   const go = dir => { const m = sc(); if (!m) return; m.scrollBy({top:dir * Math.round(m.clientHeight * 0.55), behavior:'smooth'}); };
   const mk = () => {
+    /* nút nghe nổi (29/11): câu dài phải kéo xuống viết, nút Nghe lại ở đầu bài trôi khỏi màn hình thì hiện nút nghe ở đây */
+    const lis = () => { const v = document.getElementById('view'); return v && v.querySelector('button.listen'); };
+    const slow = () => { const b = lis(); return b && Array.from(b.parentNode.querySelectorAll('button')).find(x => /^Nghe chậm/.test((x.textContent || '').trim())); };
     pad = h('div', {class:'scrollpad', 'aria-hidden':'false', hidden:true},
+      h('button', {type:'button', class:'sp-say', 'aria-label':'Nghe lại', title:'Nghe lại', onclick:() => { const b = lis(); if (b) b.click(); }}, h('span', {class:'sp-ic', 'aria-hidden':'true'}, '🔊')),
+      h('button', {type:'button', class:'sp-slow', 'aria-label':'Nghe chậm', title:'Nghe chậm', onclick:() => { const b = slow(); if (b) b.click(); }}, h('span', {class:'sp-ic', 'aria-hidden':'true'}, '🐌')),
       h('button', {type:'button', class:'sp-up', 'aria-label':'Cuộn lên', onclick:() => go(-1)}, '▲'),
       h('button', {type:'button', class:'sp-dn', 'aria-label':'Cuộn xuống', onclick:() => go(1)}, '▼'));
     tip = h('div', {class:'scrolltip', hidden:true}, 'Mẹo: đặt hai ngón lên ô viết rồi kéo để cuộn trang, hoặc bấm ▲ ▼ bên phải.');
@@ -3367,8 +3377,15 @@ const ScrollPad = (function(){
     const m = sc(), v = document.getElementById('view');
     const has = !!(v && v.querySelector('.cell.fw, #grid'));
     const over = m && m.scrollHeight > m.clientHeight + 24;
-    pad.hidden = !(has && over);
-    if (!pad.hidden) { pad.querySelector('.sp-up').disabled = m.scrollTop < 8; pad.querySelector('.sp-dn').disabled = m.scrollTop + m.clientHeight >= m.scrollHeight - 8; }
+    const lb = v && v.querySelector('button.listen');
+    let sayOff = false; if (lb && m) { const r = lb.getBoundingClientRect(), rm = m.getBoundingClientRect(); sayOff = r.bottom < rm.top + 60 || r.top > rm.bottom - 20 || r.height === 0; }
+    const scr = has && over;
+    if (sayOff){ const art = artNow(), key = art && ART[art] && ART[art].has.split(' ').indexOf('ic') >= 0 ? art : '';
+      if (pad.dataset.art !== key){ pad.dataset.art = key; [['.sp-say', 'loa', '🔊'], ['.sp-slow', 'ocsen', '🐌']].forEach(x => { const sp = pad.querySelector(x[0] + ' .sp-ic'); sp.textContent = ''; if (key) sp.appendChild(h('img', {src:'skin/' + key + '/ic-' + x[1] + '.webp', alt:'', class:'sp-img'})); else sp.textContent = x[2]; }); } }
+    pad.querySelector('.sp-say').hidden = !sayOff; pad.querySelector('.sp-slow').hidden = !sayOff || !(lb && Array.from(lb.parentNode.querySelectorAll('button')).some(x => /^Nghe chậm/.test((x.textContent || '').trim())));
+    pad.querySelector('.sp-up').hidden = pad.querySelector('.sp-dn').hidden = !scr;
+    pad.hidden = !(scr || sayOff);
+    if (scr) { pad.querySelector('.sp-up').disabled = m.scrollTop < 8; pad.querySelector('.sp-dn').disabled = m.scrollTop + m.clientHeight >= m.scrollHeight - 8; }
     if (has && !upd.seen) { upd.seen = true; let n = 0; try { n = +localStorage.getItem('sotu:sptip') || 0; } catch (e) {}
       if (n < 3) { try { localStorage.setItem('sotu:sptip', n + 1); } catch (e) {} tip.hidden = false; clearTimeout(tm); tm = setTimeout(() => { tip.hidden = true; }, 6000); } }
     if (!has) upd.seen = false;
