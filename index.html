@@ -4140,6 +4140,7 @@ function thiNote(){
   try { const m = META().thi || {}; let last = null; Object.keys(m).forEach(id => (m[id].h || []).forEach(x => { if (!last || x.t > last.t) last = x; })); if (last) return 'Lần trước: ' + (last.full ? thiFmt(last.d10) + '/10 điểm' : thiFmt(last.s) + '/' + last.n + ' câu'); } catch (e) {}
   return '1 đề, 80 câu';
 }
+const thiSrc = q => q.src === 'thầy' ? 'Đáp án của thầy' : 'Đáp án (Claude soạn)';
 const thiFmt = x => String(Math.round(x * 10) / 10).replace('.', ',');
 let thiTick = null;
 async function viewThi(){
@@ -4341,29 +4342,33 @@ async function thiResult(run, de){
           else inner.appendChild(h('p', {class:'muted'}, 'Bạn bỏ trống câu này.'));
           const ref = h('div', {class:'refline', lang:'zh-Hans'}); let j = 0;
           Array.from(ans).forEach(c => { if (isHan(c)) { const r = x.rs ? x.rs[j] : 1; j++; ref.appendChild(h('span', {class:'tok ' + (r >= 2 ? 'ok' : 'bad')}, c)); } else ref.appendChild(h('span', {class:'punc'}, c)); });
-          inner.appendChild(h('p', {class:'fine'}, 'Đáp án' + (x.rs ? ' (tô xanh là chữ bạn viết được)' : '')));
+          inner.appendChild(h('p', {class:'fine'}, (x.ci ? 'Cách dịch gần bài bạn nhất' : thiSrc(q)) + (x.rs ? ' (tô xanh là chữ bạn viết được)' : '')));
           inner.appendChild(ref); inner.appendChild(h('p', {class:'py'}, py(ans)));
-          const others = q.a.filter((s, i) => i !== (x.ci || 0)); if (others.length) inner.appendChild(h('p', {class:'fine'}, 'Cách dịch khác cũng được chấp nhận: ', h('span', {lang:'zh-Hans'}, others.join('  '))));
+          if (x.ci) inner.appendChild(h('p', null, h('b', null, thiSrc(q) + ': '), h('span', {lang:'zh-Hans'}, q.a[0])));
+          const others = q.a.filter((s, i) => i && i !== x.ci); if (others.length) inner.appendChild(h('p', {class:'fine'}, 'Cách dịch khác cũng được chấp nhận: ', h('span', {lang:'zh-Hans'}, others.join('  '))));
+          if (q.n) inner.appendChild(h('p', {class:'fine'}, 'Lưu ý: ' + q.n));
           inner.appendChild(h('div', {class:'row acts'}, say(ans), x.pt < 1 ? overBtn(k, () => { paintSum(); }) : null));
         } else if (P.kind === 'zv'){
           inner.appendChild(h('div', {class:'thizh small', lang:'zh-Hans'}, q.q)); inner.appendChild(h('p', {class:'py'}, py(q.q)));
           inner.appendChild(h('p', null, h('b', null, 'Bạn dịch: '), A.t ? A.t : h('span', {class:'muted'}, '(bỏ trống)')));
-          inner.appendChild(h('p', null, h('b', null, 'Bản dịch tham khảo: '), q.a));
+          inner.appendChild(h('p', null, h('b', null, (q.src === 'thầy' ? 'Bản dịch của thầy' : 'Bản dịch tham khảo (Claude soạn)') + ': '), q.a));
+          if (q.n) inner.appendChild(h('p', {class:'fine'}, 'Lưu ý: ' + q.n));
           if (x.f){ const miss = q.k.filter((v, i) => x.f[i] < 1); if (miss.length) inner.appendChild(h('p', {class:'fine'}, 'Ý chưa thấy trong bản dịch của bạn' + (x.f.some(v => v > 0 && v < 1) ? ' (hoặc gõ thiếu dấu)' : '') + ': ' + miss.map(v => v[0]).join('; ') + '.')); }
           inner.appendChild(h('div', {class:'row acts'}, say(q.q), x.pt < 1 ? overBtn(k, () => { paintSum(); }) : null));
         } else if (P.kind === 'ord'){
           inner.appendChild(h('p', {class:'thichunks', lang:'zh-Hans'}, q.c.join(' / ')));
           inner.appendChild(h('p', null, h('b', null, 'Bạn xếp: '), A.o && A.o.length ? h('span', {lang:'zh-Hans'}, A.o.map(i => q.c[i]).join('') + (A.e || '')) : h('span', {class:'muted'}, '(bỏ trống)')));
           if (x.okO && !x.okE) inner.appendChild(h('p', {class:'fine'}, 'Thứ tự đúng nhưng dấu cuối câu chưa đúng, được nửa điểm.'));
-          inner.appendChild(h('p', null, h('b', null, 'Đáp án: '), h('span', {lang:'zh-Hans'}, q.a[0])));
+          inner.appendChild(h('p', null, h('b', null, thiSrc(q) + ': '), h('span', {lang:'zh-Hans'}, q.a[0])));
           inner.appendChild(h('p', {class:'py'}, py(q.a[0]))); inner.appendChild(h('p', null, q.m));
           if (q.a.length > 1) inner.appendChild(h('p', {class:'fine'}, 'Cách xếp khác cũng đúng: ', h('span', {lang:'zh-Hans'}, q.a.slice(1).join('  '))));
+          if (q.n) inner.appendChild(h('p', {class:'fine'}, 'Lưu ý: ' + q.n));
           inner.appendChild(h('div', {class:'row acts'}, say(q.a[0]), x.pt < 1 ? overBtn(k, () => { paintSum(); }) : null));
         } else {
           if (q.q) inner.appendChild(h('div', {class:'thizh small', lang:'zh-Hans'}, q.q));
           else inner.appendChild(h('div', {class:'thidlg', lang:'zh-Hans'}, q.d.map(l => h('p', null, h('b', null, l[0] + '：'), l[1], h('br'), h('span', {class:'py'}, py(l[1]))))), h('p', null, q.ask));
           inner.appendChild(h('div', {class:'opts thiopts done'}, q.o.map((o, i) => h('div', {class:'opt han' + (i === q.a ? ' right' : (A.c === i ? ' wrong' : '')), lang:'zh-Hans'}, h('span', {class:'k'}, 'ABCD'[i]), o))));
-          inner.appendChild(h('p', null, (A.c == null ? 'Bạn bỏ trống. ' : A.c === q.a ? '' : 'Bạn chọn ' + 'ABCD'[A.c] + '. ') + 'Đáp án ' + 'ABCD'[q.a] + '. ' + q.m));
+          inner.appendChild(h('p', null, (A.c == null ? 'Bạn bỏ trống. ' : A.c === q.a ? '' : 'Bạn chọn ' + 'ABCD'[A.c] + '. ') + 'Đáp án ' + 'ABCD'[q.a] + (q.src === 'thầy' ? ' (theo đáp án của thầy)' : '') + '. ' + q.m));
         }
       }
       sec.appendChild(det);
