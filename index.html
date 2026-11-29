@@ -924,11 +924,10 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .thicell svg.mine{position:absolute;inset:0;width:100%;height:100%}
 .thicell svg.mine polyline{fill:none;stroke:#2d5bb0;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .thicell.ok{border-color:var(--ok)} .thicell.near{border-color:var(--warn)} .thicell.bad{border-color:var(--bad)}
-@media (max-width:960px){#navSet .navt{display:none}#navSet .navg{display:inline;font-size:20px;line-height:1}#navSet{min-width:44px}}
-@media (max-width:900px) and (min-width:441px){.brand span:last-child{display:none}}
-.navs{display:none}
-@media (max-width:440px){.top .brand{display:none}.top nav{flex:1;justify-content:space-between}}
-@media (max-width:380px){.navl{display:none}.navs{display:inline}}
+.prgrid .prtile.pr-thi{grid-column:1 / -1;flex-direction:row;text-align:left;gap:12px;align-items:center}
+.prgrid .prtile.pr-thi .primg{width:120px;max-width:34%;flex:none}
+.prtile.pr-thi{background-image:radial-gradient(ellipse at 20% 50%,rgba(120,170,240,.28),transparent 65%)}
+.prtile.pr-thi .prtxt{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.prtile.pr-thi .prtxt>span{display:block}
 
 /* màn chờ khi mở app */
 #splash{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background-color:var(--paper);background-image:var(--art-bg,none);background-size:var(--art-bgsize,auto);transition:opacity .45s ease,visibility .45s}
@@ -952,9 +951,8 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
   <span class="sync" id="sync" role="status"></span>
   <nav aria-label="Trang">
     <button type="button" id="navHome">Hôm nay</button>
-    <button type="button" id="navPr"><span class="navl">Luyện tập</span><span class="navs">Luyện</span></button>
+    <button type="button" id="navPr">Luyện tập</button>
     <button type="button" id="navCk">Kiểm tra</button>
-    <button type="button" id="navThi"><span class="navl">Thi thử</span><span class="navs">Thi</span></button>
     <button type="button" id="navSet" aria-label="Cài đặt"><span class="navg" aria-hidden="true">⚙&#xFE0E;</span><span class="navt">Cài đặt</span></button>
   </nav>
 </header>
@@ -1350,15 +1348,13 @@ function show(name, nodes){
   $('#main').scrollTop = 0;
   $('#navHome').setAttribute('aria-current', name === 'home' ? 'page' : 'false');
   $('#navSet').setAttribute('aria-current', name === 'set' ? 'page' : 'false');
-  $('#navPr').setAttribute('aria-current', name === 'pr' ? 'page' : 'false');
+  $('#navPr').setAttribute('aria-current', name === 'pr' || name === 'thi' ? 'page' : 'false');
   $('#navCk').setAttribute('aria-current', name === 'ck' ? 'page' : 'false');
-  $('#navThi').setAttribute('aria-current', name === 'thi' ? 'page' : 'false');
 }
 document.addEventListener('keydown', e => { if (!KEYS || e.metaKey || e.ctrlKey || e.altKey || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) return; const f = KEYS[e.key]; if (f && e.key !== '_any') { e.preventDefault(); f(); } else if (KEYS._any && KEYS._any(e.key)) e.preventDefault(); });
 $('#navHome').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(); else viewHome(); });
 $('#navSet').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewSettings(); });
 $('#navCk').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewCheck(); });
-$('#navThi').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewThi(); });
 $('#navPr').addEventListener('click', () => { if (!Store.docs.meta) return; if (Session.on) Session.finish(true); viewPractice(); });
 
 /* ================= trang chính ================= */
@@ -3228,7 +3224,7 @@ const FOOD = {
 };
 MASCOT.bao = FOOD.bao(true, true);
 /* icon đất sét cho nút (chỉ phong cách dựng bằng ảnh): gắn theo chữ trên nút, theo dõi cả nút thêm sau */
-const SKIN_IC = [[/^Nghe( lại)?$/, 'loa'], [/^Nghe chậm$/, 'ocsen'], [/^Gợi ý/, 'denbong'], [/^(Xoá|Bỏ nét)/, 'tay'], [/(Chụp|chụp chấm)/, 'mayanh'], [/thứ tự nét/, 'but'], [/^Bắt đầu học$/, 'sao'], [/^(Cấp tốc|Bắt đầu cấp tốc)$/, 'lua'], [/^Chấm$|^Chốt điểm$/, 'dung'], [/^Hôm nay$/, 'nha'], [/^Luyện tập(Luyện)?$/, 'sach'], [/^Cài đặt$/, 'banhrang'], [/^Tiếp$|^Đã xem, tiếp$/, 'tim']];
+const SKIN_IC = [[/^Nghe( lại)?$/, 'loa'], [/^Nghe chậm$/, 'ocsen'], [/^Gợi ý/, 'denbong'], [/^(Xoá|Bỏ nét)/, 'tay'], [/(Chụp|chụp chấm)/, 'mayanh'], [/thứ tự nét/, 'but'], [/^Bắt đầu học$/, 'sao'], [/^(Cấp tốc|Bắt đầu cấp tốc)$/, 'lua'], [/^Chấm$|^Chốt điểm$/, 'dung'], [/^Hôm nay$/, 'nha'], [/^Luyện tập$/, 'sach'], [/^Cài đặt$/, 'banhrang'], [/^Tiếp$|^Đã xem, tiếp$/, 'tim']];
 function skinIcons(root){
   const art = artNow(); if (!art || ART[art].has.split(' ').indexOf('ic') < 0) return;
   (root || document).querySelectorAll('button:not([data-ic]):not(.opt):not(.tok)').forEach(b => {
@@ -3247,7 +3243,8 @@ const PR_SK = [
   {id:'p', name:'Pinyin', sub:'Nhìn nghĩa tiếng Việt hoặc nghe, rồi gõ pinyin', img:'pr-pinyin', alt:'m-like', kinds:['pv', 'pl']},
   {id:'w', name:'Viết', sub:'Dịch từ tiếng Việt hoặc nghe, rồi viết chữ Hán; có cả câu', img:'pr-viet', alt:'m-but', kinds:['wv', 'wl', 'ws', 'wd']},
   {id:'c', name:'Luyện chung', sub:'Nghe, nhận mặt chữ, xếp từ thành câu', img:'pr-chung', alt:'m-vui', kinds:['l', 'm', 'ord']},
-  {id:'b', name:'Ôn theo bộ', sub:'Nhận bộ, tìm chữ cùng bộ, ghép chữ, đoán nghĩa và âm nhờ bộ', img:'pr-bo', alt:'m-like', kinds:['b1', 'b2', 'b3', 'b4', 'b5']}
+  {id:'b', name:'Ôn theo bộ', sub:'Nhận bộ, tìm chữ cùng bộ, ghép chữ, đoán nghĩa và âm nhờ bộ', img:'pr-bo', alt:'m-like', kinds:['b1', 'b2', 'b3', 'b4', 'b5']},
+  {id:'thi', name:'Thi thử', sub:'Làm đề kiểm tra 4 phần như trên lớp, nộp bài rồi xem điểm và đáp án', img:'m-but', alt:'m-vui'}
 ];
 const PR_SRC = [['auto', 'Gợi ý cho bạn'], ['due', 'Sắp quên nhất'], ['weak', 'Hay sai'], ['fresh', 'Mới học'], ['grp', 'Theo nhóm'], ['all', 'Tất cả đã học']];
 function prArt(sk){
@@ -3256,15 +3253,16 @@ function prArt(sk){
   return im;
 }
 function viewPractice(pick){
+  if (pick === 'thi') return viewThi();
   if (typeof pick !== 'string' || !PR_SK.some(x => x.id === pick)) pick = undefined; /* gọi thẳng từ nút (nhận sự kiện bấm) thì về trang chọn kỹ năng */
   const learned = items().filter(it => P('m')[it.h]).length;
   if (!pick) {
     const pst = META().pst || {}, pool = blitzPool().length;
     const tile = sk => {
-      const r = pst[sk.id], note = sk.id === 'blitz' ? (pool ? pool + ' từ chưa học' : 'Chưa có từ mới') : r ? 'Lần trước: đúng ' + r.ok + '/' + r.n : (learned ? 'Chưa luyện' : 'Cần học vài từ trước');
+      const r = pst[sk.id], note = sk.id === 'thi' ? thiNote() : sk.id === 'blitz' ? (pool ? pool + ' từ chưa học' : 'Chưa có từ mới') : r ? 'Lần trước: đúng ' + r.ok + '/' + r.n : (learned ? 'Chưa luyện' : 'Cần học vài từ trước');
       const txt = [h('span', {class:'prname'}, sk.name), h('span', {class:'prsub'}, sk.sub), h('span', {class:'prnote'}, note)];
-      return h('button', {type:'button', class:'prtile pr-' + sk.id, onclick:() => sk.id === 'blitz' ? viewBlitz() : viewPractice(sk.id)},
-        prArt(sk), sk.id === 'b' ? h('span', {class:'prtxt'}, txt) : txt);
+      return h('button', {type:'button', class:'prtile pr-' + sk.id, onclick:() => sk.id === 'blitz' ? viewBlitz() : sk.id === 'thi' ? viewThi() : viewPractice(sk.id)},
+        prArt(sk), sk.id === 'b' || sk.id === 'thi' ? h('span', {class:'prtxt'}, txt) : txt);
     };
     return show('pr', [h('h1', null, 'Luyện tập'), h('p', {class:'muted'}, 'Chọn kỹ năng muốn luyện.'), h('div', {class:'prgrid'}, PR_SK.map(tile))]);
   }
@@ -4095,11 +4093,18 @@ const Thi = {
   },
   score(run){ let s = 0, n = 0; (run.parts || []).forEach(pi => { const R = run.res && run.res[pi]; if (!R) return; R.forEach((x, qi) => { n++; s += (run.over && run.over[pi + '-' + qi]) ? 1 : x.pt; }); }); return {s, n}; }
 };
+function thiNote(){
+  const r = Thi.run(); if (r && !r.done) return 'Có bài làm dở';
+  try { const m = META().thi || {}; let last = null; Object.keys(m).forEach(id => (m[id].h || []).forEach(x => { if (!last || x.t > last.t) last = x; })); if (last) return 'Lần trước: ' + (last.full ? thiFmt(last.d10) + '/10 điểm' : thiFmt(last.s) + '/' + last.n + ' câu'); } catch (e) {}
+  return '1 đề, 80 câu';
+}
 const thiFmt = x => String(Math.round(x * 10) / 10).replace('.', ',');
 let thiTick = null;
 async function viewThi(){
   clearInterval(thiTick);
-  const box = h('div'); show('thi', [h('section', {class:'panel'}, h('h2', null, 'Thi thử'), h('p', {class:'muted'}, 'Làm đề thi như trên lớp: không gợi ý, làm xong cả phần mới chấm. Bài làm dở được lưu lại trên máy này.')), box]);
+  const box = h('div'), sk = PR_SK.find(x => x.id === 'thi');
+  show('thi', [h('div', {class:'prhead pr-thi'}, prArt(sk), h('div', null, h('h1', null, 'Thi thử'), h('p', {class:'muted'}, 'Làm đề như trên lớp: không gợi ý, làm xong cả phần mới chấm. Bài làm dở được lưu lại trên máy này.')),
+    h('button', {type:'button', class:'btn small', onclick:() => viewPractice()}, 'Đổi kỹ năng')), box]);
   box.appendChild(h('p', {class:'muted'}, 'Đang tải đề…'));
   let L; try { L = await Thi.loadList(); } catch (e) { box.textContent = ''; box.appendChild(h('p', {class:'verdict bad'}, 'Chưa tải được danh sách đề. Bạn kiểm tra mạng rồi mở lại mục này.')); return; }
   if (curView !== 'thi') return; box.textContent = '';
