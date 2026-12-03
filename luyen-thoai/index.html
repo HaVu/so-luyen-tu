@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luyện Thoại</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bitter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Một màn hình, đọc được từ máy đi bộ: chữ đề bài thật lớn ở giữa, mọi thứ khác nhỏ và lùi ra mép. */
+  --bg:#14171f; --surface:#1e2330; --line:#2f3648; --text:#f2efe6; --muted:#9aa3b5;
+  --accent:#ffb347; --good:#7bd389; --bad:#ff7a6b;
+  --display:"Bitter","Noto Serif",Georgia,serif; --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+#home{max-width:760px;margin:0 auto;padding:28px 20px 40px;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-size:34px;line-height:1.15;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
+.lesson-title{font-family:var(--display);font-size:22px;margin:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:6px 0;border-top:1px solid var(--line)} tr:first-child td{border-top:0}
+td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 16px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#1b1407;font-weight:600}
+.pill{font-size:13px;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted)}
+.pill.on{color:var(--good);border-color:var(--good)} .pill.off{color:var(--bad);border-color:var(--bad)}
+#startBtn{background:var(--accent);color:#1b1407;border:0;border-radius:16px;padding:22px;font-size:24px;font-weight:700;width:100%}
+#run{height:100%;display:flex;flex-direction:column}
+#top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 18px 6px}
+#segName{font-weight:700;font-size:20px} #segInfo{color:var(--muted);font-variant-numeric:tabular-nums}
+#bar{height:5px;background:var(--line);margin:0 18px;border-radius:3px;overflow:hidden}
+#barFill{height:100%;width:0;background:var(--accent)}
+#stage{flex:1;min-height:0;overflow:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#who{color:var(--accent);font-weight:600;font-size:18px}
+#prompt{font-family:var(--display);font-size:clamp(26px,4.6vw,46px);line-height:1.25;white-space:pre-wrap;text-wrap:pretty}
+#prompt.long{font-size:clamp(20px,2.6vw,27px);font-family:var(--body);line-height:1.55}
+#feedback{color:var(--muted);font-size:20px;white-space:pre-wrap}
+#feedback b{color:var(--text)}
+#mine{border-left:4px solid var(--line);padding-left:14px;font-size:22px;color:var(--text);min-height:1.4em;white-space:pre-wrap}
+#mine.live{border-color:var(--good)}
+#typed{width:100%;min-height:92px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:22px}
+#status{padding:10px 18px;font-size:19px;font-weight:600;text-align:center;border-top:1px solid var(--line)}
+#status.listen{color:var(--good)} #status.think{color:var(--accent)} #status.err{color:var(--bad)}
+#ctl{display:flex;gap:8px;padding:8px 14px 14px;flex-wrap:wrap;justify-content:center}
+#ctl button{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+#done{max-width:760px;margin:0 auto;padding:28px 20px;display:flex;flex-direction:column;gap:18px}
+.big{font-family:var(--display);font-size:22px;white-space:pre-wrap}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.nums div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.nums b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.nums span{color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:no-preference){#barFill{transition:width .6s linear}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <div>
+    <h1>Luyện Thoại</h1>
+    <p class="sub" id="homeSub">Buổi số 1. Mở lên, bấm một nút, rồi nghe và nói.</p>
+  </div>
+  <section class="card">
+    <h2>Bài học hôm nay</h2>
+    <p class="lesson-title" id="homeLesson"></p>
+    <p class="sub" id="homeNote"></p>
+  </section>
+  <section class="card">
+    <h2>Buổi tập dài bao lâu</h2>
+    <div class="row" id="durRow">
+      <button class="chip" data-min="30" aria-pressed="false">30 phút</button>
+      <button class="chip" data-min="60" aria-pressed="false">60 phút</button>
+      <button class="chip" data-min="120" aria-pressed="true">2 tiếng</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Các chặng</h2>
+    <table id="planTbl"></table>
+  </section>
+  <section class="card">
+    <h2>Cài đặt một lần</h2>
+    <p class="sub">Khóa chỉ lưu trên máy này, không gửi đi đâu ngoài Anthropic và Google.</p>
+    <p><label for="kClaude">Khóa API Claude (bắt buộc, để chấm và đóng vai)</label><br><input id="kClaude" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
+    <p><label for="kGemini">Khóa Gemini của Google AI Studio (không bắt buộc, để có giọng đọc tự nhiên)</label><br><input id="kGemini" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
+    <p class="sub" id="usageLine"></p>
+    <div class="row"><button class="chip" id="bExport">Chép nhật ký các buổi tập</button><span class="sub" id="exportMsg"></span></div>
+  </section>
+  <div class="row">
+    <span class="pill" id="pSample">Claude trong app: đang kiểm</span>
+    <span class="pill" id="pTts">Đọc to: đang kiểm</span>
+    <span class="pill" id="pDict">Nghe giọng: đang kiểm</span>
+    <span class="pill" id="pDb">Lưu nhật ký: đang kiểm</span>
+  </div>
+  <button id="startBtn">Bắt đầu buổi tập</button>
+  <p class="sub">Trong buổi tập anh nói được các lệnh: <b>bỏ qua</b>, <b>nhắc lại</b>, <b>qua chặng</b>, <b>tạm nghỉ</b>, <b>kết thúc buổi</b>.</p>
+</main>
+
+<div id="run" class="hidden">
+  <div id="top"><span id="segName"></span><span id="segInfo"></span></div>
+  <div id="bar"><div id="barFill"></div></div>
+  <div id="stage">
+    <div id="who"></div>
+    <div id="prompt"></div>
+    <div id="mine"></div>
+    <textarea id="typed" class="hidden" placeholder="Bấm micro trên bàn phím rồi nói. Ngừng 2 giây là app tự gửi." autocomplete="off"></textarea>
+    <div id="feedback"></div>
+  </div>
+  <div id="status"></div>
+  <div id="ctl">
+    <button id="bRepeat">Nhắc lại</button>
+    <button id="bSkip">Bỏ qua câu này</button>
+    <button id="bNext">Qua chặng</button>
+    <button id="bPause">Tạm nghỉ</button>
+    <button id="bEnd">Kết thúc buổi</button>
+  </div>
+</div>
+
+<main id="done" class="hidden">
+  <h1>Xong buổi hôm nay</h1>
+  <div class="nums" id="doneNums"></div>
+  <section class="card"><h2>Được</h2><p class="big" id="dDuoc"></p></section>
+  <section class="card"><h2>Hụt</h2><p class="big" id="dHut"></p></section>
+  <section class="card"><h2>Mai tập</h2><p class="big" id="dMai"></p></section>
+  <p class="sub" id="doneSave"></p>
+</main>
+
+<script>
+"use strict";
+/* Bản web riêng: micro của trình duyệt, Claude qua API, giọng đọc Gemini hoặc giọng của máy. */
+window.LT=(function(){
+  const g=k=>{try{return localStorage.getItem(k)||"";}catch(e){return"";}}, st=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+  const ckey=()=>g("lt_ckey").trim(), gkey=()=>g("lt_gkey").trim();
+  let audio=null,playTok=0,resolvePlay=null,offlineSaid=false,bi={};
+  const VO={buttery:"Sulafat",airy:"Zephyr",glassy:"Vindemiatrix",rounded:"Charon"};
+  const SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  function month(){return new Date().toISOString().slice(0,7);}
+  function track(u){if(!u)return;let o={};try{o=JSON.parse(g("lt_usage")||"{}");}catch(e){}const m=month();o[m]=o[m]||{i:0,o:0,n:0};o[m].i+=u.input_tokens||0;o[m].o+=u.output_tokens||0;o[m].n++;st("lt_usage",JSON.stringify(o));}
+  function usageText(){let o={};try{o=JSON.parse(g("lt_usage")||"{}");}catch(e){}const u=o[month()];return u?("Tháng này app đã gọi Claude "+u.n+" lượt, khoảng "+Math.round(u.i/1000)+" nghìn token vào và "+Math.round(u.o/1000)+" nghìn token ra."):"Tháng này app chưa gọi Claude lượt nào.";}
+  async function claudeCall(prompt){
+    const key=ckey();if(!key)throw{code:"chưa có khóa"};let r;
+    try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:g("lt_model")||"claude-sonnet-5-5",max_tokens:500,messages:[{role:"user",content:prompt}]})});}catch(e){throw{code:"mất mạng"};}
+    if(!r.ok){let m="";try{m=((await r.json()).error||{}).message||"";}catch(e){}
+      throw{code:r.status===401?"sai khóa":r.status===429?"rate_limited":/credit|billing/i.test(m)?"hết credit":"lỗi "+r.status};}
+    const j=await r.json();track(j.usage);offlineSaid=false;return{text:(j.content||[]).map(c=>c.text||"").join("")};
+  }
+  async function tts1(text,voice){
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"x-goog-api-key":gkey(),"Content-Type":"application/json"},
+      body:JSON.stringify({model:g("lt_tts")||"gemini-3.8-flash-lite-tts",input:[{type:"user_input",content:[{type:"text",text:text,annotations:[{type:"speech_metadata",style:"natural, warm, conversational Vietnamese with a Southern Saigon accent, relaxed everyday pace"}]}]}],
+        response_format:{type:"audio"},generation_config:{speech_config:[{voice:voice}]}})});
+    if(!r.ok)throw new Error("tts "+r.status);const j=await r.json();let d=null;
+    (j.steps||[]).forEach(s=>{if(s.type==="model_output")(s.content||[]).forEach(c=>{if(c.type==="audio"&&c.data)d=c.data;});});
+    if(!d)throw new Error("tts empty");return d;
+  }
+  function play(b64){return new Promise(res=>{try{const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([a],{type:"audio/wav"}));const done=()=>{resolvePlay=null;try{URL.revokeObjectURL(url);}catch(e){}res();};
+    resolvePlay=done;audio.onended=done;audio.onerror=done;audio.src=url;audio.play().catch(done);}catch(e){res();}});}
+  async function speak(lines){const my=++playTok,L=lines.filter(l=>l.text);if(!L.length)return true;if(!audio)return false;let datas;
+    try{datas=await Promise.all(L.map(l=>tts1(String(l.text).slice(0,1500),VO[l.voice]||"Sulafat")));}catch(e){return false;}
+    for(const d of datas){if(my!==playTok)return true;await play(d);}return true;}
+  function unlock(){if(!audio)audio=new Audio();try{audio.src=SILENT;audio.play().catch(()=>{});}catch(e){}}
+  function stopAudio(){playTok++;try{audio&&audio.pause();}catch(e){}if(resolvePlay)resolvePlay();}
+  function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+    let rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{};
+    return{onPartial:f=>{cbP=f;},onFinal:f=>{cbF=f;},onState:f=>{cbS=f;},
+      start(){return new Promise((res,rej)=>{try{rec=new SR();rec.lang="vi-VN";rec.interimResults=true;rec.continuous=true;
+        rec.onresult=e=>{let it="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cbF({text:r[0].transcript});else it+=r[0].transcript;}if(it)cbP({text:it});};
+        rec.onstart=()=>{cbS({state:"listening"});res();};
+        rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")rej({code:"not_granted"});};
+        rec.onend=()=>{cbS({state:"idle",reason:"stopped"});};rec.start();}catch(e){rej({code:"failed"});}});},
+      stop(){return new Promise(res=>{if(!rec)return res();const t=setTimeout(res,900);rec.addEventListener("end",()=>{clearTimeout(t);res();},{once:true});try{rec.stop();}catch(e){clearTimeout(t);res();}});}};}
+  const BANK={khoidong:["Cái ghế.","Ly cà phê.","Máy lạnh.","Dây sạc.","Thang máy.","Hóa đơn.","Cái gương.","Đôi dép."],
+    mat:["Tả một người anh gặp hôm nay: một việc họ làm đi làm lại.","Cũng người đó: một chỗ họ nói một đằng làm một nẻo.","Tả một người bán hàng anh gặp gần đây bằng ba hành vi.","Tả một người trong nhà: một chi tiết nhỏ trên người họ kể được chuyện gì."],
+    luoi:["Lấy người anh vừa tả, nén thành một câu không quá mười tiếng.","Tả người đó bằng ba so sánh, cái thứ ba lệch hẳn.","Câu mồi: hôm qua anh dắt Tú đi ăn mừng. Bẻ một điều người nghe tự hiểu."],
+    lo:["Tú: Anh Tí, sao tiền điện tháng này gấp đôi mà anh vẫn ngủ ở công ty?","Thảo: Anh Hà ơi, em gửi nhầm file cho khách rồi, chắc em nghỉ việc luôn quá.","Khách: Thầy coi giùm con, năm nay con có đổi việc được không?","Tú: Em mới nghĩ ra ý quay clip trong nghĩa địa, anh đi trước dò đường nha.","Thảo: Anh Hà, em pha cà phê cho anh mà lỡ bỏ muối, anh uống đỡ được không?","Khách: Thầy ơi, người yêu con nói cần không gian riêng, vậy là sao thầy?"],
+    other:["Kể liền ba hành vi của người bán hàng gần nhất anh gặp.","Bào chữa trong một phút: cái ghế này có lỗi.","Tường thuật như trận chung kết: Thảo pha mì."]};
+  function bank(seg,code){const k=seg==="baihoc"?"mat":seg,arr=BANK[k]||BANK.other;bi[k]=bi[k]||0;const t=arr[bi[k]++%arr.length];let nx="";
+    if(!offlineSaid){offlineSaid=true;nx="Chưa gọi được Claude, lý do: "+code+". Tôi chuyển sang tự tập: vẫn có đề, nhưng không có nhận xét.";}
+    const m=t.match(/^(Tú|Thảo|Khách): (.*)$/);return{nhan_xet:nx,diem:0,nguoi_noi:m?m[1]:"Huấn luyện",tiep:m?m[2]:t,ghi_nho:""};}
+  function saveSession(rec){let a=[];try{a=JSON.parse(g("lt_sessions")||"[]");}catch(e){}a.push(rec);st("lt_sessions",JSON.stringify(a.slice(-60)));}
+  function exportLog(){return g("lt_sessions")||"[]";}
+  window.claude={use:async n=>n==="sample"?claudeCall:n==="dictation"?makeDict():null};
+  return{ckey,gkey,speak,unlock,stopAudio,bank,saveSession,exportLog,usageText,get:g,set:st};
+})();
+</script>
+<script>
+"use strict";
+/* ---------- Nội dung ---------- */
+const LESSONS = [
+ {ten:"Thấy hành vi, đừng thấy nhận xét",
+  giang:[
+   "Hôm nay tách hai thứ mà đầu mình hay trộn: điều mắt thấy, và điều mình kết luận.",
+   "Nó kỹ tính, là kết luận. Ai nói cũng được, nói về ai cũng được, nên không buồn cười, và người nghe cãi lại được. Nó xếp đôi đũa song song rồi mới gắp, là hành vi. Chỉ người đã nhìn mới nói được, và người bị nói không cãi được.",
+   "Ví dụ một. Nhận xét: Thảo hay do dự. Hỏi lại mình: tôi đã thấy gì mà nghĩ vậy? Hành vi: Thảo hỏi cả bàn ăn gì, nghe hết, rồi gọi đúng món hôm qua.",
+   "Ví dụ hai. Nhận xét: Tú thích làm sếp. Hành vi: Tú nói tụi mình bàn nha, rồi đọc luôn quyết định.",
+   "Ví dụ ba. Nhận xét: ông chủ quán khó chịu. Hành vi: ông ấy lau cái bàn mình vừa ngồi, trong lúc mình còn đang đứng dậy.",
+   "Phép thử nhanh: một câu là hành vi nếu máy quay ghi lại được. Kỹ tính thì máy quay không quay được. Xếp đũa song song thì quay được.",
+   "Lỗi hay gặp: thêm chữ hay, luôn, kiểu, là đang trượt về nhận xét. Chưa thấy thì nói chưa thấy, đừng bịa cho hợp."],
+  drill:"Mỗi lượt nêu MỘT nhận xét chung chung về một kiểu người quen thuộc trong đời một người làm phim ở Sài Gòn (bạn diễn, người nhà, chủ quán, shipper, nhà tài trợ...). Hà phải đổi nó thành một hành vi máy quay ghi được mà anh đã thật sự thấy ở một người thật. Chấm: quay được không; còn chữ 'hay, luôn, kiểu' không; có cụ thể không. KHÔNG ra câu hỏi dạng phân loại hành vi hay nhận xét."},
+ {ten:"Nói A, làm B",
+  giang:[
+   "Hôm nay săn mâu thuẫn: chỗ lời nói đi một đường, việc làm đi một nẻo. Đây là mỏ vàng của kiểu hài hiểu người, vì ai cũng có, và không ai tự thấy.",
+   "Ví dụ một. Nói: em ăn gì cũng được. Làm: gạt ba quán liên tiếp.",
+   "Ví dụ hai. Nói: tháng này em hết tiền rồi. Làm: tay đang cầm ly trà sữa cỡ lớn, thêm hai loại trân châu.",
+   "Ví dụ ba. Nói: anh nói ngắn thôi. Làm: mở đầu bằng chữ trước hết.",
+   "Cách tìm: nghe người ta tự tả mình bằng chữ gì, rồi nhìn tay chân họ trong năm phút kế tiếp.",
+   "Lưu ý: chọc mâu thuẫn người ta tự chọn, đừng chọc thứ họ không đổi được."],
+  drill:"Mỗi lượt đưa MỘT câu người ta hay tự nói về mình (ví dụ 'em dễ tính lắm', 'anh không quan tâm mạng xã hội'). Hà phải kể một người thật anh biết từng nói câu đó, và việc làm trái ngược anh đã thấy tận mắt. Chấm: có đủ cả lời nói lẫn việc làm không; việc làm có quay được không. Lượt sau có thể đảo: tả một việc làm, hỏi Hà người đó hay tự nhận mình là gì."},
+ {ten:"Chi tiết nhỏ kể chuyện lớn",
+  giang:[
+   "Hôm nay tập kiểu của thám tử: một chi tiết bé xíu mở ra cả một con người.",
+   "Ví dụ một. Ốp điện thoại nứt, nhưng dán sticker mới tinh. Có thể là người chịu xài đồ cũ nhưng vẫn muốn nó là của mình.",
+   "Ví dụ hai. Chùm chìa khóa có sáu cái móc và một cái mở bia. Có thể là người đi đâu cũng được tặng quà, và không nỡ bỏ cái nào.",
+   "Ví dụ ba. Giày rất sạch, dây giày rất cũ. Có thể là người chăm phần người khác thấy trước.",
+   "Luật của hôm nay: mỗi chi tiết phải đoán ra hai chuyện khác nhau, rồi nói mình sẽ kiểm bằng cách nào. Đoán một chuyện rồi tin luôn là thầy bói. Đoán hai chuyện rồi kiểm là thám tử.",
+   "Và nhớ: mình không dò được ai nói dối qua nét mặt đâu. Mình chỉ thấy được lúc một người lệch khỏi chính họ ngày thường."],
+  drill:"Mỗi lượt tả MỘT chi tiết nhỏ nhìn thấy được trên một người lạ (đồ vật, quần áo, thói quen tay chân). Hà phải nói hai cách hiểu khác nhau về con người đó, rồi nói anh sẽ kiểm bằng câu hỏi hay quan sát nào. Chấm: hai cách hiểu có thật sự khác nhau không; cách kiểm có làm được ngoài đời không."},
+ {ten:"Hỏi, lặp, bẻ, hỏi tiếp",
+  giang:[
+   "Hôm nay học vòng lặp của người trò chuyện với khán giả. Điểm hay nhất: không bao giờ phải nghĩ ra câu đùa từ con số không, vì câu đùa mọc từ câu trả lời của người kia.",
+   "Bước một: gọi tên kèm một lời thương, để người kia thấy an toàn trước khi bị chọc.",
+   "Bước hai: hỏi câu dễ. Tên gì, làm nghề gì, đi với ai.",
+   "Bước ba: lặp lại nguyên văn câu trả lời, thành câu hỏi. Mình có thêm một giây để nghĩ, và người kia biết mình nghe thật.",
+   "Bước bốn: bẻ. Hiểu theo nghĩa đen, hoặc vẽ ra một hình ảnh thật cụ thể, hoặc khen ngược.",
+   "Bước năm: hỏi tiếp một câu tò mò thật. Câu trả lời kế tiếp lại thành mồi mới.",
+   "Ví dụ. Em tên gì? Dạ Ngân. Ngân, tên đẹp, nghe là thấy tiền. Em làm gì? Em làm văn phòng. Làm văn phòng? Tức là em làm cái phòng, hay em làm trong phòng? Thầy hỏi thật, sáng nay em gõ được mấy dòng trước khi mở Shopee?",
+   "Sau cú chọc, nhớ trả mặt: một câu cho thấy thương mới nói."],
+  drill:"Đóng vai một vị khách tới gặp 'thầy' Hà, có hồ sơ ẩn tự bịa (tên, nghề, đi với ai, một bí mật nhỏ buồn cười). Trả lời ngắn, thật thà, hơi chung chung như người thường. Hà phải đi các bước: gọi tên kèm lời thương, hỏi dễ, lặp lại câu trả lời thành câu hỏi, bẻ, hỏi tiếp. Chấm xem Hà có lặp lại chữ của khách không, và câu bẻ có mọc từ câu trả lời không. Sau khoảng năm lượt thì đổi khách mới, và khen nếu Hà gọi lại được một mẩu của khách trước."},
+ {ten:"Câu hỏi khuôn, đáp thật",
+  giang:[
+   "Hôm nay tập lật câu hỏi khuôn mẫu. Khuôn có sáu bước.",
+   "Một: người kia hỏi một câu ai cũng hỏi. Hai: mình đáp bằng sự thật theo nghĩa đen. Ba: người kia chống chế rằng đây là câu hỏi tiêu chuẩn. Bốn: mình hỏi ngược lại chính câu đó. Năm: câu trả lời của họ tự chứng minh câu hỏi vô lý. Sáu: một câu chốt lật vị thế.",
+   "Ví dụ. Điểm yếu lớn nhất của anh là gì? Thật thà. Tôi thấy đó đâu phải điểm yếu. Tôi đâu có quan tâm chị thấy sao.",
+   "Ví dụ hai. Bao giờ lấy vợ? Dạ, khi nào có người chịu. Thì phải đi tìm chứ. Dạ, vậy dì tìm được dượng mất mấy năm ạ?",
+   "Chìa khóa: đừng tỏ ra khôn. Cứ trả lời thật như một đứa trẻ, rồi hỏi lại bằng giọng tò mò thật."],
+  drill:"Đóng vai người hỏi câu khuôn mẫu: lần lượt là người phỏng vấn tuyển dụng, họ hàng ngày Tết, nhân viên bán bảo hiểm, phóng viên giải trí. Mỗi lượt hỏi MỘT câu khuôn. Khi Hà đáp, phản ứng đúng vai (chống chế 'đây là câu hỏi tiêu chuẩn', hoặc bị hỏi ngược thì trả lời lúng túng thật). Chấm: Hà có đáp nghĩa đen trước không; có hỏi ngược không; có tỏ ra khôn quá không."}
+];
+const GAMES = [
+ ["Luật sư của đồ vật","Nêu một điều vô lý cần bào chữa (ví dụ: cái ghế này có lỗi). Hà bào chữa khoảng 60 giây, nghiêm túc tuyệt đối. Sau đó phản biện một câu để Hà đáp tiếp."],
+ ["Bình luận viên","Tả một việc tầm thường (ví dụ: Thảo pha mì). Hà tường thuật như trận chung kết hoặc một trận raid World of Warcraft."],
+ ["Chuyên gia giả","Bịa một ngành học không có thật. Hà là giáo sư đầu ngành. Hỏi từng câu một, Hà không được ngập ngừng."],
+ ["Từ cấm","Cho một chủ đề và ba từ cấm rất hay dùng trong chủ đề đó. Hà nói về chủ đề mà không được dùng ba từ ấy. Bắt lỗi nếu phạm."],
+ ["Ba chữ một chuyện","Cho ba chữ không liên quan. Hà kể một chuyện ngắn có đủ ba chữ, chữ thứ ba nằm ở câu chốt."],
+ ["Đổi giọng","Cho một câu bình thường. Hà nói lại câu đó theo ba người: thầy bói, MC đám cưới, shipper đang trễ đơn."],
+ ["Thua cho đẹp","Chọc Hà một câu rất trúng (về chuyện ở ké công ty, mê game, lý sự). Hà phải nhận đòn và tự giễu thêm một nấc. Chấm xem có cay cú không."],
+ ["Dịch ý thật","Đưa một câu ngắn người ta hay nói (ví dụ: tùy anh). Hà dịch ra ý thật, dài, lịch sự và chi tiết quá mức."]
+];
+const SEGS = [
+ {id:"khoidong",ten:"Khởi động",phut:10,mo:"Khởi động. Trò A tới C: tôi nói một chữ, chữ đó gợi cho anh chữ B, đừng nói B, để B gợi tiếp ra C rồi nói C. Trả lời thật nhanh.",
+  hd:"Trò A→C: mỗi lượt nói đúng MỘT danh từ đời thường. Hà nói chữ C. Nhận xét cực ngắn (dưới 8 tiếng): C có xa và bất ngờ không. Sau khoảng mười lượt, đổi sang trò Ăn theo: nói một câu đời thường ngắn, Hà phải đáp bằng một câu dùng lại đúng một chữ của câu đó và xoay nghĩa chữ ấy."},
+ {id:"baihoc",ten:"Bài học hôm nay",phut:20},
+ {id:"mat",ten:"Mắt",phut:15,mo:"Chặng Mắt. Chỉ kể điều mắt thấy tai nghe. Chưa cần đùa.",
+  hd:"Luân phiên hai kiểu đề. Kiểu 1: bảo Hà tả một người thật anh gặp hôm nay hoặc hôm qua (gợi ý vai: người bán hàng, người trong nhà, đồng nghiệp, người lạ ngoài đường), cần một việc họ làm đi làm lại, một chỗ nói A làm B, một chi tiết nhỏ. Nếu Hà nói nhận xét thay vì hành vi, hỏi 'anh đã thấy gì mà nghĩ vậy'. Kiểu 2: tả một người lạ bằng năm chi tiết nhìn thấy được, Hà đọc vị kiểu thầy bói ba tầng (câu ai cũng đúng, câu ôm hai phía, rồi chốt bằng một chi tiết thật trong lời tả). Trong ghi_nho, chép lại gọn MỘT quan sát hay nhất của Hà về người thật để chặng sau dùng."},
+ {id:"luoi",ten:"Lưỡi",phut:20,mo:"Chặng Lưỡi. Lấy điều vừa thấy, nén lại thành câu.",
+  hd:"Dùng các quan sát trong BỘ NHỚ (nếu trống thì tự tả một hành vi của một người). Luân phiên: (a) Mười tiếng: bảo Hà nén quan sát đó thành một câu không quá mười tiếng mà chính người đó nghe là nhận ra mình; so với số tiếng app đếm được. (b) Ba hình: tả người đó bằng ba so sánh, cái thứ ba lệch hẳn. (c) Bẻ giả định: đưa một câu mồi bình thường, Hà nêu một điều người nghe tự hiểu rồi bẻ nó. Khi hụt, đưa đúng một câu mẫu hay hơn để Hà nghe."},
+ {id:"lo",ten:"Lò đối đáp",phut:30,mo:"Lò đối đáp. Tôi đóng người khác ném câu, anh đáp trong ba giây. Câu đáp phải mọc từ câu tôi vừa nói.",
+  hd:"Đóng vai và ném câu cho Hà đáp. Luân phiên ba kiểu bạn tập, khoảng sáu lượt đổi một lần: Tú (chủ công ty, gọi Hà là 'anh Tí', nói nhanh, hay bịa lý do, làm kênh linh dị), Thảo (lễ phép, hay lú, bi quan phòng thủ, gọi 'anh Hà'), và một Khách lạ tới nhờ 'thầy' coi giùm. Mỗi lượt nói MỘT câu trong vai, không quá 25 tiếng, có một chi tiết cụ thể để Hà bắt. Sau câu đáp của Hà: nhận xét không quá một câu theo bốn phép thử (có mọc từ điều cụ thể không; che câu trước thì câu của Hà có chết nghĩa không; người bị chọc còn mặt mũi không; câu này Tú hay Thảo nói có hợp không). Nếu hụt thì đưa một câu mẫu. Rồi nói tiếp TRONG VAI, phản ứng thật với câu của Hà: cười, quê, cãi lại. Cứ vài lượt ném một câu rất trúng để Hà phải thua cho đẹp. Phản xạ trên 3 giây thì nhắc."},
+ {id:"tro",ten:"Trò ứng tác",phut:15},
+ {id:"on",ten:"Ôn bài cũ",phut:5,mo:"Ôn bài cũ, bản tốc độ.",
+  hd:"Ba điều thấy bản tốc độ: nêu một vai (ví dụ: người bán hàng gần nhất anh gặp). Hà kể liền ba hành vi của người đó, gọn. Chấm: đủ ba không, có lẫn nhận xét không."},
+ {id:"tongket",ten:"Tổng kết",phut:5}
+];
+const BOICANH = "Bạn là huấn luyện viên trong app tập hài 'Lò Hài' của anh Hà, một người làm phim ở Sài Gòn, đang đi bộ trên máy và chỉ nghe, nói. Anh tập kiểu hài 'hiểu người': quan sát đúng, nén gọn, chọc mà người bị chọc vẫn thấy được thương, pha chất châm biếm tự giễu và chất đọc vị tinh nghịch. Nhân vật của anh trong series là Hà: ở ké công ty của Tú, lý sự, mê game, hay làm 'thầy' coi bói giả mà đọc người rất trúng. Viết tiếng Việt chữ chuẩn, câu ngắn, để máy đọc to: không ký hiệu, không gạch đầu dòng, không ngoặc. Lời anh Hà do máy nghe chép lại nên có thể sai chữ, hãy đoán theo nghĩa. Không khen cho có: được thì nói được ở đâu, hụt thì nói hụt ở đâu.";
+
+/* ---------- Trạng thái ---------- */
+let state = {buoi:1, baihoc:0, ghichu:"", tro:0};
+let sample=null, tts=null, dict=null, db=null;
+let totalMin=120, segs=[], si=-1, segStart=0, segEnd=0, paused=false, pauseAt=0;
+let finished=false, hist=[], log=[], memory=[], lastSpoken=[], busy=false, listening=false, waiting=false;
+let tStart=0, firstAt=0, buffer="", silenceT=null, typedT=null, promptAt=0, game=null, sessionStart=0, tick=null;
+const $=id=>document.getElementById(id);
+const use=n=>{try{return (window.claude&&claude.use)?claude.use(n).catch(()=>null):Promise.resolve(null);}catch(e){return Promise.resolve(null);}};
+function lsGet(){try{const s=localStorage.getItem("lt_state");return s?JSON.parse(s):null;}catch(e){return null;}}
+function lsSet(){try{localStorage.setItem("lt_state",JSON.stringify(state));}catch(e){}}
+function unwrap(r){if(!r)return null;if(typeof r.data==="function")return r.data()||null;if(r.exists===false)return null;if(r.data&&typeof r.data==="object"&&("exists"in r||"id"in r))return r.data;return r;}
+
+/* ---------- Trang chủ ---------- */
+function lessonNow(){return LESSONS[state.baihoc]||null;}
+function buildSegs(){const k=totalMin/120;segs=SEGS.map(s=>Object.assign({},s,{phut:Math.max(2,Math.round(s.phut*k))}));}
+function renderHome(){
+  $("homeSub").textContent="Buổi số "+state.buoi+". Mở lên, bấm một nút, rồi nghe và nói.";
+  const L=lessonNow();
+  $("homeLesson").textContent=L?L.ten:"Ôn chỗ còn hụt, do Claude chọn theo nhật ký";
+  $("homeNote").textContent=state.ghichu?("Ghi chú từ buổi trước: "+state.ghichu):"Chưa có ghi chú từ buổi trước.";
+  buildSegs();const t=$("planTbl");t.textContent="";
+  segs.forEach(s=>{const tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td");
+    a.textContent=s.ten+(s.id==="baihoc"&&L?": "+L.ten:"");b.textContent=s.phut+" phút";tr.append(a,b);t.append(tr);});
+}
+function pill(id,label,ok){const e=$(id);e.textContent=label+(ok?": có":": không");e.className="pill "+(ok?"on":"off");}
+document.querySelectorAll("#durRow .chip").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#durRow .chip").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed","true");totalMin=+b.dataset.min;renderHome();}));
+const saved=lsGet();if(saved)Object.assign(state,saved);renderHome();
+use("sample").then(x=>{sample=x;pill("pSample","Claude trong app",!!x);});
+use("tts").then(x=>{tts=x;pillTts();});
+use("dictation").then(x=>{dict=x;pill("pDict","Nghe giọng",!!x);if(x)wireDict();});
+use("db").then(async x=>{db=x;pill("pDb","Lưu nhật ký",!!x);if(!x)return;
+  try{const s=unwrap(await db.doc("state/main").get());if(s&&s.buoi&&s.buoi>=state.buoi){Object.assign(state,s);lsSet();renderHome();}}catch(e){}});
+
+/* ---------- Nói và nghe ---------- */
+function setStatus(t,c){const e=$("status");e.textContent=t;e.className=c||"";}
+function show(who,text,long){$("who").textContent=who||"";const p=$("prompt");p.textContent=text||"";p.classList.toggle("long",!!long);$("stage").scrollTop=0;}
+let synthOK=("speechSynthesis" in window)&&(typeof SpeechSynthesisUtterance!=="undefined"), synthRun=0;
+function synthSpeak(lines){return new Promise(res=>{
+  const texts=lines.filter(l=>l.text).map(l=>String(l.text));if(!texts.length)return res();
+  const my=++synthRun;let i=0,wd=null,vi=null;
+  try{vi=(speechSynthesis.getVoices()||[]).find(v=>/^vi/i.test(v.lang))||null;}catch(e){}
+  const done=()=>{clearTimeout(wd);res();};
+  const next=()=>{clearTimeout(wd);if(i>=texts.length||paused||my!==synthRun)return done();
+    const txt=texts[i++];let started=false;
+    try{const u=new SpeechSynthesisUtterance(txt);u.lang="vi-VN";if(vi)u.voice=vi;u.rate=1.05;
+      u.onstart=()=>{started=true;};u.onend=next;u.onerror=()=>{if(!started){synthOK=false;pillTts();}done();};
+      speechSynthesis.speak(u);}catch(e){synthOK=false;pillTts();return done();}
+    wd=setTimeout(()=>{if(!started){synthOK=false;pillTts();try{speechSynthesis.cancel();}catch(e){}done();}else{wd=setTimeout(next,6000+txt.length*110);}},3500);};
+  next();});}
+function stopSpeak(){window.LT&&LT.stopAudio();try{tts&&tts.stop();}catch(e){}synthRun++;try{synthOK&&speechSynthesis.cancel();}catch(e){}}
+function canSpeak(){return !!tts||synthOK||!!(window.LT&&LT.gkey());}
+function pillTts(){const e=$("pTts");if(window.LT&&LT.gkey()){e.textContent="Đọc to: giọng Gemini";e.className="pill on";}else if(tts){e.textContent="Đọc to: có";e.className="pill on";}else if(synthOK){e.textContent="Đọc to: giọng của máy";e.className="pill on";}else{e.textContent="Đọc to: không";e.className="pill off";}}
+async function say(lines){lastSpoken=lines;if(paused)return;
+  if(window.LT&&LT.gkey()){if(await LT.speak(lines))return;}
+  if(tts){try{await tts.speak(lines.filter(l=>l.text).map(l=>({text:String(l.text).slice(0,1900),voice:l.voice||"buttery",language:"vi"})));}catch(e){}return;}
+  if(synthOK)await synthSpeak(lines);}
+function voiceOf(w){w=(w||"").toLowerCase();if(w.indexOf("tú")>=0)return"airy";if(w.indexOf("thảo")>=0)return"glassy";if(w.indexOf("khách")>=0)return"rounded";return"buttery";}
+function wireDict(){
+  dict.onPartial(({text})=>{if(!listening)return;if(!firstAt)firstAt=Date.now();$("mine").textContent=(buffer+" "+(text||"")).trim();armSilence();});
+  dict.onFinal(({text})=>{if(!listening)return;if(!firstAt)firstAt=Date.now();buffer=(buffer+" "+(text||"")).trim();$("mine").textContent=buffer;armSilence();});
+  dict.onState(({state:s})=>{if(s==="idle"&&listening){listening=false;$("mine").classList.remove("live");const t=(buffer||$("mine").textContent||"").trim();if(t){emptyRuns=0;submit(t);}else{emptyRuns++;readyForAnswer();}}});
+}
+function armSilence(){clearTimeout(silenceT);silenceT=setTimeout(()=>{if(listening&&$("mine").textContent.trim())stopListening();},2000);}
+function startListening(){ // gọi thẳng từ cú chạm hoặc phím bấm
+  if(!dict||listening||busy||paused||!waiting)return;
+  buffer="";firstAt=0;tStart=Date.now();listening=true;$("mine").textContent="";$("mine").classList.add("live");
+  setStatus("Đang nghe. Ngừng 2 giây là tự gửi, hoặc chạm lần nữa.","listen");
+  dict.start().catch(e=>{listening=false;$("mine").classList.remove("live");if(!window.LT||(e&&e.code==="not_granted"))useTyping();else{emptyRuns=99;waiting=true;setStatus("Micro chưa bật được. Chạm màn hình để thử lại.","err");}});
+}
+async function stopListening(){clearTimeout(silenceT);if(!listening)return;try{await dict.stop();}catch(e){}
+  if(listening){listening=false;$("mine").classList.remove("live");const t=(buffer||$("mine").textContent||"").trim();if(t)submit(t);else readyForAnswer();}}
+function useTyping(){dict=null;pill("pDict","Nghe giọng",false);readyForAnswer();}
+function readyForAnswer(){waiting=true;busy=false;promptAt=Date.now();firstAt=0;
+  if(dict){setStatus("Chạm màn hình hoặc bấm phím cách để trả lời","");$("typed").classList.add("hidden");
+    if(window.LT&&!paused&&emptyRuns<6)setTimeout(()=>{if(waiting&&!listening&&!busy&&!paused)startListening();},300);}
+  else{const t=$("typed");t.classList.remove("hidden");t.value="";lastVal="";lastChange=Date.now();if(document.activeElement!==t){try{t.focus();}catch(e){}}setStatus("Tới lượt anh. Nói vào ô chữ bằng micro của bàn phím, ngừng 2 giây là tự gửi.","listen");}}
+$("typed").addEventListener("input",()=>{if(!waiting)return;if(!firstAt)firstAt=Date.now();clearTimeout(typedT);
+  typedT=setTimeout(()=>{const v=$("typed").value.trim();if(v&&waiting){tStart=promptAt;submit(v);}},2300);});
+/* iPad: không trông vào sự kiện gõ, tự dò ô chữ mỗi 0,4 giây; chữ đứng yên 2,3 giây là gửi */
+let lastVal="",lastChange=0;
+setInterval(()=>{if(dict||!waiting||busy||paused)return;const v=$("typed").value;
+  if(v!==lastVal){lastVal=v;lastChange=Date.now();if(v&&!firstAt)firstAt=Date.now();return;}
+  if(v.trim()&&Date.now()-lastChange>2300){lastVal="";clearTimeout(typedT);tStart=promptAt;submit(v.trim());}},400);
+$("typed").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();const v=$("typed").value.trim();if(v&&waiting){lastVal="";tStart=promptAt;submit(v);}}});
+$("stage").addEventListener("click",e=>{emptyRuns=0;if(e.target.id==="typed")return;if(!dict){try{$("typed").focus();}catch(x){}return;}if(listening)stopListening();else startListening();});
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.id!=="typed"&&!$("run").classList.contains("hidden")){e.preventDefault();if(listening)stopListening();else startListening();}});
+
+/* ---------- Gọi Claude ---------- */
+function parseJson(t){try{return JSON.parse(t);}catch(e){}const m=String(t).match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0]);}catch(e){}}return null;}
+async function ask(prompt){
+  if(!sample)throw {code:"no_sample"};
+  if(sample.json){try{const v=await sample.json(prompt,{cache:false});if(v&&typeof v==="object")return v;}catch(e){if(e&&e.code)throw e;}}
+  const r=await sample(prompt,{cache:false});const v=parseJson(r.text);if(!v)throw {code:"bad_json"};return v;
+}
+function segInstruction(s){
+  if(s.id==="baihoc"){const L=lessonNow();return L?("BÀI HỌC: "+L.ten+". Nội dung đã giảng: "+L.giang.join(" ")+" CÁCH RA ĐỀ: "+L.drill)
+    :"Chọn kỹ thuật Hà còn hụt nhất theo ghi chú buổi trước ("+(state.ghichu||"chưa có")+") trong số: thấy hành vi, nói A làm B, chi tiết nhỏ, hỏi lặp bẻ hỏi tiếp, câu hỏi khuôn đáp thật. Ra đề luyện đúng kỹ thuật đó, mỗi lượt một đề.";}
+  if(s.id==="tro")return "TRÒ: "+game[0]+". LUẬT: "+game[1];
+  return s.hd;
+}
+function buildPrompt(s,answer,rt){
+  const h=hist.slice(-8).map(x=>"APP: "+x.a+(x.u?"\nHÀ: "+x.u:"")).join("\n");
+  return BOICANH+"\n\nCHẶNG: "+s.ten+".\nHƯỚNG DẪN CHẶNG: "+segInstruction(s)+
+   "\n\nBỘ NHỚ BUỔI NÀY (quan sát của Hà về người thật): "+(memory.length?memory.slice(-6).join(" | "):"trống")+
+   "\n\nDIỄN BIẾN GẦN NHẤT:\n"+(h||"(chưa có, đây là lượt mở đầu chặng)")+
+   (answer?("\n\nHÀ VỪA ĐÁP: "+answer+"\nSố tiếng trong câu đáp: "+answer.split(/\s+/).length+". Thời gian bắt đầu nói: "+(rt!=null?rt.toFixed(1)+" giây":"không đo được")+"."):"\n\nHà chưa nói gì. Hãy ra đề đầu tiên của chặng.")+
+   "\n\nTrả về DUY NHẤT một đối tượng JSON, không chữ nào khác: {\"nhan_xet\": \"nhận xét cho câu Hà vừa đáp, tối đa hai câu ngắn, có thể kèm một câu mẫu; để rỗng nếu Hà chưa nói gì\", \"diem\": 0 hoặc 1 hoặc 2, \"nguoi_noi\": \"Huấn luyện hoặc Tú hoặc Thảo hoặc Khách\", \"tiep\": \"đề hoặc câu thoại kế tiếp để Hà đáp, ngắn\", \"ghi_nho\": \"một quan sát đáng giữ của Hà về người thật, hoặc rỗng\"}";
+}
+async function turn(answer,rt){
+  const s=segs[si],g=gen;busy=true;waiting=false;setStatus("Đang nghĩ","think");
+  let r;try{r=await ask(buildPrompt(s,answer,rt));}
+  catch(e){if(g!==gen)return;if(window.LT){r=LT.bank(s.id,(e&&e.code)||"lỗi");}else{busy=false;const c=(e&&e.code)||"lỗi";setStatus(c==="rate_limited"?"Claude đang bận. Chờ một phút rồi chạm để thử lại.":"Chưa gọi được Claude ("+c+"). Chạm Nhắc lại để thử lại.","err");pending={answer,rt};return;}}
+  if(g!==gen)return;pending=null;
+  const fb=String(r.nhan_xet||"").trim(), nx=String(r.tiep||"").trim(), who=String(r.nguoi_noi||"Huấn luyện");
+  if(answer){hist[hist.length-1].u=answer;log.push({seg:s.id,d:+r.diem||0,rt:rt,u:String(answer).slice(0,160)});}
+  if(r.ghi_nho)memory.push(String(r.ghi_nho).slice(0,200));
+  hist.push({a:(who!=="Huấn luyện"?who+": ":"")+nx});
+  $("feedback").textContent=fb;$("mine").textContent=answer?("Anh: "+answer):"";show(who,nx);
+  setStatus("Đang đọc","think");
+  await say([{text:fb,voice:"buttery"},{text:nx,voice:voiceOf(who)}]);
+  if(g!==gen||finished)return;
+  if(timeUp())return nextSeg();
+  readyForAnswer();
+}
+let pending=null, gen=0, emptyRuns=0;
+function norm(t){return t.toLowerCase().replace(/[.,!?]/g,"").trim();}
+function submit(text){
+  if(busy)return;clearTimeout(typedT);clearTimeout(silenceT);waiting=false;
+  const n=norm(text), short=n.split(/\s+/).length<=4;
+  if(short&&/^(bỏ qua|qua câu)/.test(n))return doSkip();
+  if(short&&/^(nhắc lại|lặp lại|đọc lại)/.test(n))return doRepeat();
+  if(short&&/^(qua chặng|chuyển chặng|chặng sau)/.test(n))return nextSeg();
+  if(short&&/^(tạm nghỉ|nghỉ chút)/.test(n))return togglePause();
+  if(short&&/^(kết thúc buổi|dừng buổi)/.test(n))return finish();
+  const rt=firstAt?Math.max(0,(firstAt-tStart)/1000):null;
+  turn(text,rt);
+}
+function doSkip(){if(busy)return;hist.push({a:"(Hà xin bỏ qua đề vừa rồi, hãy ra đề khác)"});turn("",null);}
+async function doRepeat(){if(pending){const p=pending;return turn(p.answer,p.rt);}if(busy)return;busy=true;setStatus("Đang đọc","think");await say(lastSpoken);readyForAnswer();}
+
+/* ---------- Chặng ---------- */
+function timeUp(){return Date.now()>=segEnd;}
+function updateBar(){if(si<0||paused)return;const s=segs[si],left=Math.max(0,segEnd-Date.now()),tot=s.phut*60000;
+  $("barFill").style.width=Math.min(100,100*(1-left/tot))+"%";const m=Math.floor(left/60000),sec=Math.floor(left%60000/1000);
+  $("segInfo").textContent="Chặng "+(si+1)+"/"+segs.length+" · còn "+m+":"+String(sec).padStart(2,"0");}
+async function nextSeg(){
+  if(listening){listening=false;try{await dict.stop();}catch(e){}}
+  gen++;const g=gen;stopSpeak();
+  si++;if(si>=segs.length)return finish();
+  const s=segs[si];pending=null;hist=[];busy=true;waiting=false;$("feedback").textContent="";$("mine").textContent="";if(dict)$("typed").classList.add("hidden");
+  segStart=Date.now();segEnd=segStart+s.phut*60000;$("segName").textContent=s.ten;updateBar();
+  if(s.id==="tongket")return summary();
+  if(s.id==="baihoc"){const L=lessonNow();
+    if(L){show("Bài học: "+L.ten,L.giang.join("\n\n"),true);setStatus("Đang giảng bài. Nghe xong là vào phần làm.","think");
+      await say(L.giang.map(t=>({text:t,voice:"buttery"})));
+      if(g!==gen)return;
+      if(!canSpeak()){setStatus("Đọc xong thì chạm Nhắc lại để vào phần làm","");lastSpoken=[];pending={answer:"",rt:null};busy=false;return;}}
+    return turn("",null);}
+  if(s.id==="tro"){game=GAMES[state.tro%GAMES.length];state.tro++;show("Trò: "+game[0],"");await say([{text:"Trò ứng tác hôm nay: "+game[0]+".",voice:"buttery"}]);if(g!==gen)return;return turn("",null);}
+  show("Huấn luyện",s.mo);await say([{text:s.mo,voice:"buttery"}]);if(g!==gen)return;turn("",null);
+}
+function togglePause(){paused=!paused;if(paused){pauseAt=Date.now();stopSpeak();setStatus("Đang tạm nghỉ. Chạm nút Tạm nghỉ lần nữa để tập tiếp.","");$("bPause").textContent="Tập tiếp";}
+  else{segEnd+=Date.now()-pauseAt;$("bPause").textContent="Tạm nghỉ";readyForAnswer();}}
+async function summary(){
+  const g=gen;show("Tổng kết","Đang đọc lại buổi tập của anh.");setStatus("Đang nghĩ","think");
+  const bySeg={};log.forEach(x=>{(bySeg[x.seg]=bySeg[x.seg]||[]).push(x.d);});
+  const stats=Object.keys(bySeg).map(k=>k+": "+bySeg[k].length+" lượt, điểm trung bình "+(bySeg[k].reduce((a,b)=>a+b,0)/bySeg[k].length).toFixed(1)+" trên 2").join("; ");
+  const rts=log.filter(x=>x.rt!=null).map(x=>x.rt);const avg=rts.length?(rts.reduce((a,b)=>a+b,0)/rts.length):null;
+  let r={duoc:"",hut:"",mai:""};
+  try{r=await ask(BOICANH+"\n\nĐây là cuối buổi tập số "+state.buoi+". Số liệu: "+(stats||"chưa có lượt nào")+". Phản xạ trung bình: "+(avg!=null?avg.toFixed(1)+" giây":"không đo")+". Các quan sát Hà kể hôm nay: "+(memory.join(" | ")||"không có")+". Bài học hôm nay: "+((lessonNow()||{}).ten||"ôn tập")+".\n\nTrả về DUY NHẤT JSON: {\"duoc\": \"một hai câu, cụ thể hôm nay Hà làm được gì\", \"hut\": \"một hai câu, cụ thể còn hụt gì\", \"mai\": \"một câu, mai nên chú ý điều gì\"}");}catch(e){r={duoc:"Chưa gọi được Claude để tổng kết.",hut:"",mai:""};}
+  if(g!==gen||finished)return;
+  show("Tổng kết",[r.duoc,r.hut,r.mai].filter(Boolean).join("\n\n"),true);
+  await say([{text:"Được. "+r.duoc},{text:"Hụt. "+r.hut},{text:"Mai. "+r.mai}]);
+  finish(r,avg);
+}
+async function finish(r,avg){
+  if(finished)return;finished=true;gen++;clearInterval(tick);stopSpeak();
+  if(!r){const rts=log.filter(x=>x.rt!=null).map(x=>x.rt);avg=rts.length?(rts.reduce((a,b)=>a+b,0)/rts.length):null;r={duoc:"Buổi tập dừng sớm, chưa có tổng kết.",hut:"",mai:""};}
+  const mins=Math.round((Date.now()-sessionStart)/60000), pts=log.reduce((a,x)=>a+x.d,0);
+  $("run").classList.add("hidden");$("done").classList.remove("hidden");
+  const N=$("doneNums");N.textContent="";
+  [[mins+" phút","đã tập"],[log.length,"lượt đáp"],[log.length?(pts/log.length).toFixed(1)+" / 2":"0","điểm trung bình"],[avg!=null?avg.toFixed(1)+" giây":"không đo","phản xạ trung bình"]]
+   .forEach(([v,l])=>{const d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("span");b.textContent=v;s.textContent=l;d.append(b,s);N.append(d);});
+  $("dDuoc").textContent=r.duoc||"";$("dHut").textContent=r.hut||"";$("dMai").textContent=r.mai||"";
+  const rec={buoi:state.buoi,ngay:new Date().toISOString(),phut:mins,baihoc:(lessonNow()||{}).ten||"ôn tập",luot:log.length,diem:log.length?+(pts/log.length).toFixed(2):0,
+    phanxa:avg!=null?+avg.toFixed(2):null,quansat:memory.slice(0,12),duoc:r.duoc,hut:r.hut,mai:r.mai,chitiet:log.slice(0,300)};
+  const enough=log.length>=8;
+  if(enough){state.buoi++;if(segs.some(s=>s.id==="baihoc")&&si>1)state.baihoc++;state.ghichu=[r.hut,r.mai].filter(Boolean).join(" ").slice(0,400);}
+  lsSet();let ok=false;if(window.LT){LT.saveSession(rec);ok=true;}
+  if(db){try{await db.doc("sessions/"+String(rec.buoi).padStart(4,"0")+"-"+rec.ngay.slice(0,10)).set(rec);await db.doc("state/main").set(state);ok=true;}catch(e){}}
+  $("doneSave").textContent=(ok?(window.LT?"Đã lưu nhật ký trên máy này. ":"Đã lưu nhật ký buổi tập. "):"Chưa lưu được nhật ký lên máy chủ, mới lưu tạm trên thiết bị này. ")+(enough?"Lần sau mở app sẽ sang bài kế.":"Buổi này quá ngắn nên lần sau vẫn học lại bài hôm nay.");
+}
+
+/* ---------- Cài đặt (bản web riêng) ---------- */
+if(window.LT){
+  const kc=$("kClaude"),kg=$("kGemini");kc.value=LT.ckey();kg.value=LT.gkey();
+  kc.addEventListener("change",()=>{LT.set("lt_ckey",kc.value.trim());$("startBtn").textContent="Bắt đầu buổi tập";});
+  kg.addEventListener("change",()=>{LT.set("lt_gkey",kg.value.trim());pillTts();});
+  $("usageLine").textContent=LT.usageText();
+  $("bExport").addEventListener("click",()=>{const t=LT.exportLog();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$("exportMsg").textContent="Đã chép. Dán vào chat với Claude là xong.";}).catch(()=>{$("exportMsg").textContent="Máy không cho chép tự động.";});});
+  setTimeout(()=>{const e=$("pDb");e.textContent="Lưu nhật ký: trên máy này";e.className="pill on";const p=$("pSample");p.textContent="Claude: qua khóa API";pillTts();},1200);
+}
+/* ---------- Nút ---------- */
+$("bRepeat").addEventListener("click",e=>{e.stopPropagation();doRepeat();});
+$("bSkip").addEventListener("click",e=>{e.stopPropagation();doSkip();});
+$("bNext").addEventListener("click",e=>{e.stopPropagation();nextSeg();});
+$("bPause").addEventListener("click",e=>{e.stopPropagation();togglePause();});
+$("bEnd").addEventListener("click",e=>{e.stopPropagation();finish();});
+$("startBtn").addEventListener("click",()=>{
+  if(window.LT&&!LT.ckey()){$("startBtn").textContent="Dán khóa API Claude vào ô Cài đặt trước, rồi bấm lại";return;}
+  if(!sample){$("startBtn").textContent="App chưa gọi được Claude. Tải lại trang rồi thử lại.";return;}
+  window.LT&&LT.unlock();
+  buildSegs();$("home").classList.add("hidden");$("run").classList.remove("hidden");
+  if(!tts&&synthOK){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(" "));}catch(e){}}
+  if(!dict){const t=$("typed");t.classList.remove("hidden");try{t.focus();}catch(e){}}
+  sessionStart=Date.now();si=-1;log=[];memory=[];finished=false;
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{});}catch(e){}
+  tick=setInterval(updateBar,1000);nextSeg();
+});
+</script>
+</body>
+</html>
