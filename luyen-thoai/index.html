@@ -175,6 +175,7 @@ body{background:var(--bg)}
   <section class="card"><h2>Hụt</h2><p class="big" id="dHut"></p></section>
   <section class="card"><h2>Mai tập</h2><p class="big" id="dMai"></p></section>
   <p class="sub" id="doneSave"></p>
+  <div class="row"><button class="chip" id="bHome">Về màn hình đầu</button></div>
 </main>
 
 <script>
@@ -536,6 +537,8 @@ $("bSkip").addEventListener("click",e=>{e.stopPropagation();doSkip();});
 $("bNext").addEventListener("click",e=>{e.stopPropagation();nextSeg();});
 $("bPause").addEventListener("click",e=>{e.stopPropagation();togglePause();});
 $("bEnd").addEventListener("click",e=>{e.stopPropagation();finish();});
+$("bHome").addEventListener("click",()=>{$("done").classList.add("hidden");$("run").classList.add("hidden");$("home").classList.remove("hidden");
+  $("startBtn").textContent="Bắt đầu buổi tập";renderHome();const u=$("usageLine");if(u&&window.LT)u.textContent=LT.usageText();try{window.scrollTo(0,0);}catch(e){}});
 $("startBtn").addEventListener("click",()=>{
   if(window.LT&&!LT.ckey()){$("startBtn").textContent="Dán khóa API Claude vào ô Cài đặt trước, rồi bấm lại";return;}
   if(!sample){$("startBtn").textContent="App chưa gọi được Claude. Tải lại trang rồi thử lại.";return;}
@@ -543,7 +546,8 @@ $("startBtn").addEventListener("click",()=>{
   buildSegs();$("home").classList.add("hidden");$("run").classList.remove("hidden");
   if(!tts&&synthOK){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(" "));}catch(e){}}
   if(!dict){const t=$("typed");t.classList.remove("hidden");try{t.focus();}catch(e){}}
-  sessionStart=Date.now();si=-1;log=[];memory=[];finished=false;
+  sessionStart=Date.now();si=-1;log=[];memory=[];finished=false;paused=false;busy=false;waiting=false;listening=false;pending=null;hist=[];
+  $("bPause").textContent="Tạm nghỉ";$("done").classList.add("hidden");
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{});}catch(e){}
   tick=setInterval(updateBar,1000);nextSeg();
 });
