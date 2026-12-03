@@ -175,9 +175,9 @@ body{background:var(--bg)}
 <main id="done" class="hidden">
   <div class="donehero"><img src="skin/m-cheer.webp" alt=""><h1>Xong buổi hôm nay</h1></div>
   <div class="nums" id="doneNums"></div>
-  <section class="card"><h2>Được</h2><p class="big" id="dDuoc"></p></section>
-  <section class="card"><h2>Hụt</h2><p class="big" id="dHut"></p></section>
-  <section class="card"><h2>Mai tập</h2><p class="big" id="dMai"></p></section>
+  <section class="card"><h2>Đúng luật</h2><p class="big" id="dDuoc"></p></section>
+  <section class="card"><h2>Lệch luật và phản xạ</h2><p class="big" id="dHut"></p></section>
+  <section class="card"><h2>Mai nhắc lại</h2><p class="big" id="dMai"></p></section>
   <p class="sub" id="doneSave"></p>
   <div class="row"><button class="chip" id="bHome">Về màn hình đầu</button></div>
 </main>
@@ -198,7 +198,7 @@ window.LT=(function(){
     const key=ckey();if(!key)throw{code:"chưa có khóa"};let r;
     try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
       body:JSON.stringify({model:g("lt_model")||"claude-sonnet-5-5",max_tokens:800,messages:[{role:"user",content:prompt}],
-        tools:[{name:"tra_loi",description:"Trả kết quả cho app theo đúng các trường được yêu cầu trong lời nhắc.",input_schema:{type:"object",properties:{nhan_xet:{type:"string"},diem:{type:"integer"},nguoi_noi:{type:"string"},tiep:{type:"string"},ghi_nho:{type:"string"},duoc:{type:"string"},hut:{type:"string"},mai:{type:"string"}}}}],
+        tools:[{name:"tra_loi",description:"Trả kết quả cho app theo đúng các trường được yêu cầu trong lời nhắc.",input_schema:{type:"object",properties:{nhan_xet:{type:"string"},diem:{type:"integer"},nguoi_noi:{type:"string"},tiep:{type:"string"},ghi_nho:{type:"string"},dung:{type:"integer"},tong:{type:"integer"},nhac:{type:"string"},lech:{type:"array",items:{type:"object",properties:{cau:{type:"string"},vi_sao:{type:"string"}}}}}}}],
         tool_choice:{type:"tool",name:"tra_loi"}})});}catch(e){throw{code:"mất mạng"};}
     if(!r.ok){let m="";try{m=((await r.json()).error||{}).message||"";}catch(e){}
       throw{code:r.status===401?"sai khóa":r.status===429?"rate_limited":/credit|billing/i.test(m)?"hết credit":"lỗi "+r.status};}
@@ -321,8 +321,39 @@ const SEGS = [
   hd:"Ba điều thấy bản tốc độ: nêu một vai (ví dụ: người bán hàng gần nhất anh gặp). Hà kể liền ba hành vi của người đó, gọn. Chấm: đủ ba không, có lẫn nhận xét không."},
  {id:"tongket",ten:"Tổng kết",phut:5}
 ];
-const BOICANH = "Bạn là huấn luyện viên trong app tập hài 'Lò Hài' của anh Hà, một người làm phim ở Sài Gòn, đang đi bộ trên máy và chỉ nghe, nói. Anh tập kiểu hài 'hiểu người': quan sát đúng, nén gọn, chọc mà người bị chọc vẫn thấy được thương, pha chất châm biếm tự giễu và chất đọc vị tinh nghịch. Nhân vật của anh trong series là Hà: ở ké công ty của Tú, lý sự, mê game, hay làm 'thầy' coi bói giả mà đọc người rất trúng. Viết tiếng Việt chữ chuẩn, câu ngắn, để máy đọc to: không ký hiệu, không gạch đầu dòng, không ngoặc. Lời anh Hà do máy nghe chép lại nên có thể sai chữ, hãy đoán theo nghĩa. Không khen cho có: được thì nói được ở đâu, hụt thì nói hụt ở đâu.";
+const BOICANH = "Bạn là huấn luyện viên trong app tập hài 'Lò Hài' của anh Hà, một người làm phim ở Sài Gòn, đang đi bộ trên máy và chỉ nghe, nói. Anh tập kiểu hài 'hiểu người': quan sát đúng, nén gọn, chọc mà người bị chọc vẫn thấy được thương, pha chất châm biếm tự giễu và chất đọc vị tinh nghịch. Nhân vật của anh trong series là Hà: ở ké công ty của Tú, lý sự, mê game, hay làm 'thầy' coi bói giả mà đọc người rất trúng. Viết tiếng Việt chữ chuẩn, câu ngắn, để máy đọc to: không ký hiệu, không gạch đầu dòng, không ngoặc. Lời anh Hà do máy nghe chép lại nên có thể sai chữ, hãy đoán theo nghĩa. Trong lúc tập bạn KHÔNG nhận xét, không khen chê, không chấm điểm, không đưa câu mẫu, kể cả khi hướng dẫn chặng có nhắc tới chấm hay nhận xét: chỉ ra đề kế tiếp hoặc nói câu thoại kế tiếp, trong vai thì phản ứng như người thật.";
 
+/* ---------- Luật của bài: thứ duy nhất được dùng để soát ---------- */
+const LUAT={
+ khoidong:"Ở trò Ăn theo, câu đáp phải dùng lại đúng một chữ của câu vừa nghe (phép thử che câu trước, bài học 14 trong kho Gét Gô). Trò A tới C không soát.",
+ mat:"Mỗi điều kể về một người phải là hành vi máy quay ghi được, không phải nhận xét; không dùng chữ hay, luôn, kiểu (bài học 1 của app, tài liệu 18).",
+ luoi:"Câu nén không quá mười tiếng, theo số tiếng app đếm (bài Mười tiếng, tài liệu 17).",
+ lo:"Câu đáp phải bám một chữ hoặc một chi tiết của câu ngay trước: che câu trước đi thì câu đáp phải mất nghĩa (bài học 14 trong kho Gét Gô). Bắt đầu nói trong 3 giây, theo đồng hồ của app.",
+ on:"Kể đủ ba hành vi, không lẫn nhận xét (bài học 1 của app)."};
+const LUAT_BAI=[
+ "Câu trả lời phải là một hành vi máy quay ghi được; không dùng chữ hay, luôn, kiểu (bài học 1, tài liệu 18).",
+ "Câu trả lời phải có đủ hai phần: lời người đó nói, và việc làm trái với lời đó; việc làm phải là hành vi quay được (bài học 2).",
+ "Phải nêu hai cách hiểu khác nhau cho cùng một chi tiết, và một cách kiểm làm được ngoài đời (bài học 3).",
+ "Trước khi bẻ, phải lặp lại nguyên văn ít nhất một chữ trong câu trả lời của khách (vòng hỏi, lặp, bẻ, hỏi tiếp; tài liệu 18 mục C1).",
+ "Câu đáp đầu tiên phải là nghĩa đen; sau đó phải có một câu hỏi ngược lại chính câu vừa bị hỏi (tài liệu 18 mục C2)."];
+const LUAT_TRO={"Từ cấm":"Không được dùng ba từ cấm đã nêu.","Ba chữ một chuyện":"Chuyện kể phải có đủ ba chữ đã cho, chữ thứ ba nằm ở câu cuối."};
+function luatOf(s){if(s.id==="baihoc")return LUAT_BAI[state.baihoc]||"";if(s.id==="tro")return game?(LUAT_TRO[game[0]]||""):"";return LUAT[s.id]||"";}
+let reviews=[];
+async function review(s,g){
+  const L=luatOf(s), rows=log.filter(x=>x.seg===s.id&&x.u);if(!L||rows.length<3||!sample)return;
+  show("Soát bài: "+s.ten,"");$("feedback").textContent="";$("mine").textContent="";busy=true;waiting=false;setStatus("Đang nghĩ","think");
+  const list=rows.slice(-14).map((x,i)=>(i+1)+". ĐỀ: "+x.a+" | HÀ: "+x.u+" | số tiếng: "+x.n+(x.rt!=null?" | bắt đầu nói sau "+x.rt.toFixed(1)+" giây":"")).join("\n");
+  let r;try{r=await ask("Bạn soát bài cuối chặng cho một người đang tập, theo cách đánh giá của Viola Spolin: không khen, không chê, không chấm điểm, không nói hay hay dở, không đưa câu mẫu. Việc duy nhất: đối chiếu từng câu đáp với LUẬT CỦA BÀI dưới đây. Điều gì không soi được trên chữ thì không nói tới. Lời của người tập do máy nghe chép lại nên có thể sai chữ.\n\nCHẶNG: "+s.ten+"\nLUẬT CỦA BÀI: "+L+"\n\nCÁC LƯỢT:\n"+list+"\n\nTrả về DUY NHẤT JSON: {\"dung\": số lượt đúng luật, \"tong\": số lượt soi được theo luật, \"lech\": [tối đa ba mục {\"cau\": \"trích nguyên văn câu của người tập\", \"vi_sao\": \"một câu ngắn, chỉ nêu điều thấy được trên chữ, lệch luật ở chỗ nào\"}], \"nhac\": \"một câu nhắc lại luật của bài, hoặc rỗng nếu không lượt nào lệch\"}");}catch(e){return;}
+  if(g!==gen||finished)return;
+  const lech=Array.isArray(r.lech)?r.lech.slice(0,3):[], tong=+r.tong||rows.length, dung=Math.min(tong,+r.dung||0);
+  const head="Đúng luật "+dung+" trên "+tong+" lượt.";
+  const lines=lech.map(x=>"Câu: "+String(x.cau||"")+". Lệch luật ở chỗ: "+String(x.vi_sao||""));
+  show("Soát bài: "+s.ten,["Luật của bài: "+L,head].concat(lines).concat(r.nhac?[String(r.nhac)]:[]).join("\n\n"),true);setStatus("Đang đọc","think");
+  reviews.push({seg:s.id,ten:s.ten,luat:L,dung:dung,tong:tong,lech:lech});
+  const t0=Date.now(),need=Math.min(14000,4000+lines.join(" ").length*40);
+  await say([{text:"Soát bài. "+head}].concat(lines.map(t=>({text:t}))).concat(r.nhac?[{text:String(r.nhac)}]:[]));
+  while(Date.now()-t0<need&&g===gen&&!finished)await new Promise(r=>setTimeout(r,250)); /* không có giọng đọc thì vẫn giữ chữ đủ lâu để đọc */
+}
 /* ---------- Trạng thái ---------- */
 let state = {buoi:1, baihoc:0, ghichu:"", tro:0};
 let sample=null, tts=null, dict=null, db=null;
@@ -435,15 +466,15 @@ function buildPrompt(s,answer,rt){
    "\n\nBỘ NHỚ BUỔI NÀY (quan sát của Hà về người thật): "+(memory.length?memory.slice(-6).join(" | "):"trống")+
    "\n\nDIỄN BIẾN GẦN NHẤT:\n"+(h||"(chưa có, đây là lượt mở đầu chặng)")+
    (answer?("\n\nHÀ VỪA ĐÁP: "+answer+"\nSố tiếng trong câu đáp: "+answer.split(/\s+/).length+". Thời gian bắt đầu nói: "+(rt!=null?rt.toFixed(1)+" giây":"không đo được")+"."):"\n\nHà chưa nói gì. Hãy ra đề đầu tiên của chặng.")+
-   "\n\nTrả về DUY NHẤT một đối tượng JSON, không chữ nào khác: {\"nhan_xet\": \"nhận xét cho câu Hà vừa đáp, tối đa hai câu ngắn, có thể kèm một câu mẫu; để rỗng nếu Hà chưa nói gì\", \"diem\": 0 hoặc 1 hoặc 2, \"nguoi_noi\": \"Huấn luyện hoặc Tú hoặc Thảo hoặc Khách\", \"tiep\": \"đề hoặc câu thoại kế tiếp để Hà đáp, ngắn\", \"ghi_nho\": \"một quan sát đáng giữ của Hà về người thật, hoặc rỗng\"}";
+   "\n\nTrả về DUY NHẤT một đối tượng JSON, không chữ nào khác: {\"nguoi_noi\": \"Huấn luyện hoặc Tú hoặc Thảo hoặc Khách\", \"tiep\": \"đề hoặc câu thoại kế tiếp để Hà đáp, ngắn, không kèm nhận xét\", \"ghi_nho\": \"một quan sát đáng giữ của Hà về người thật, hoặc rỗng\"}";
 }
 async function turn(answer,rt){
   const s=segs[si],g=gen;busy=true;waiting=false;setStatus("Đang nghĩ","think");
   let r;try{r=await ask(buildPrompt(s,answer,rt));}
-  catch(e){if(g!==gen)return;if(window.LT){r=LT.bank(s.id,(e&&e.code)||"lỗi");}else{busy=false;const c=(e&&e.code)||"lỗi";setStatus(c==="rate_limited"?"Claude đang bận. Chờ một phút rồi chạm để thử lại.":"Chưa gọi được Claude ("+c+"). Chạm Nhắc lại để thử lại.","err");pending={answer,rt};return;}}
+  catch(e){if(g!==gen)return;if(window.LT){r=LT.bank(s.id,(e&&e.code)||"lỗi");r.__bank=true;}else{busy=false;const c=(e&&e.code)||"lỗi";setStatus(c==="rate_limited"?"Claude đang bận. Chờ một phút rồi chạm để thử lại.":"Chưa gọi được Claude ("+c+"). Chạm Nhắc lại để thử lại.","err");pending={answer,rt};return;}}
   if(g!==gen)return;pending=null;
-  const fb=String(r.nhan_xet||"").trim(), nx=String(r.tiep||"").trim(), who=String(r.nguoi_noi||"Huấn luyện");
-  if(answer){hist[hist.length-1].u=answer;log.push({seg:s.id,d:+r.diem||0,rt:rt,u:String(answer).slice(0,160)});}
+  const fb=(r&&r.__bank)?String(r.nhan_xet||"").trim():"", nx=String(r.tiep||"").trim(), who=String(r.nguoi_noi||"Huấn luyện");
+  if(answer){hist[hist.length-1].u=answer;log.push({seg:s.id,rt:rt,u:String(answer).slice(0,200),a:String(hist[hist.length-1].a||"").slice(0,200),n:answer.split(/\s+/).length});}
   if(r.ghi_nho)memory.push(String(r.ghi_nho).slice(0,200));
   hist.push({a:(who!=="Huấn luyện"?who+": ":"")+nx});
   $("feedback").textContent=fb;$("mine").textContent=answer?("Anh: "+answer):"";
@@ -479,6 +510,7 @@ function updateBar(){if(si<0||paused)return;const s=segs[si],left=Math.max(0,seg
 async function nextSeg(){
   if(listening){listening=false;try{await dict.stop();}catch(e){}}
   gen++;const g=gen;stopSpeak();
+  const prev=segs[si];if(prev&&!prev.reviewed&&!finished){prev.reviewed=true;await review(prev,g);if(g!==gen||finished)return;}
   si++;if(si>=segs.length)return finish();
   const s=segs[si];pending=null;hist=[];busy=true;waiting=false;$("feedback").textContent="";$("mine").textContent="";if(dict)$("typed").classList.add("hidden");
   segStart=Date.now();segEnd=segStart+s.phut*60000;$("segName").textContent=s.ten;updateBar();
@@ -495,27 +527,26 @@ async function nextSeg(){
 function togglePause(){paused=!paused;if(paused){pauseAt=Date.now();stopSpeak();setStatus("Đang tạm nghỉ. Chạm nút Tạm nghỉ lần nữa để tập tiếp.","");$("bPause").textContent="Tập tiếp";}
   else{segEnd+=Date.now()-pauseAt;$("bPause").textContent="Tạm nghỉ";readyForAnswer();}}
 async function summary(){
-  const g=gen;show("Tổng kết","Đang đọc lại buổi tập của anh.");setStatus("Đang nghĩ","think");
-  const bySeg={};log.forEach(x=>{(bySeg[x.seg]=bySeg[x.seg]||[]).push(x.d);});
-  const stats=Object.keys(bySeg).map(k=>k+": "+bySeg[k].length+" lượt, điểm trung bình "+(bySeg[k].reduce((a,b)=>a+b,0)/bySeg[k].length).toFixed(1)+" trên 2").join("; ");
-  const rts=log.filter(x=>x.rt!=null).map(x=>x.rt);const avg=rts.length?(rts.reduce((a,b)=>a+b,0)/rts.length):null;
-  let r={duoc:"",hut:"",mai:""};
-  try{r=await ask(BOICANH+"\n\nĐây là cuối buổi tập số "+state.buoi+". Số liệu: "+(stats||"chưa có lượt nào")+". Phản xạ trung bình: "+(avg!=null?avg.toFixed(1)+" giây":"không đo")+". Các quan sát Hà kể hôm nay: "+(memory.join(" | ")||"không có")+". Bài học hôm nay: "+((lessonNow()||{}).ten||"ôn tập")+".\n\nTrả về DUY NHẤT JSON: {\"duoc\": \"một hai câu, cụ thể hôm nay Hà làm được gì\", \"hut\": \"một hai câu, cụ thể còn hụt gì\", \"mai\": \"một câu, mai nên chú ý điều gì\"}");}catch(e){r={duoc:"Chưa gọi được Claude để tổng kết.",hut:"",mai:""};}
+  const g=gen;const rts=log.filter(x=>x.rt!=null).map(x=>x.rt);const avg=rts.length?(rts.reduce((a,b)=>a+b,0)/rts.length):null;const slow=rts.filter(x=>x>3).length;
+  const worst=reviews.filter(v=>v.tong>0&&v.dung<v.tong).sort((a,b)=>(a.dung/a.tong)-(b.dung/b.tong))[0];
+  const r={duoc:reviews.length?reviews.map(v=>v.ten+": đúng luật "+v.dung+" trên "+v.tong+" lượt").join(". ")+".":"Buổi này chưa có chặng nào đủ lượt để soát theo luật.",
+    hut:(rts.length?(slow+" trên "+rts.length+" lượt bắt đầu nói sau hơn 3 giây."):"")+(worst?(" Chặng lệch luật nhiều nhất: "+worst.ten+"."):""),
+    mai:worst?("Nhắc lại luật: "+worst.luat):""};
+  show("Tổng kết",[r.duoc,r.hut,r.mai].filter(Boolean).join("\n\n"),true);setStatus("Đang đọc","think");
+  await say([{text:"Hết buổi. "+r.duoc},{text:r.hut},{text:r.mai}]);
   if(g!==gen||finished)return;
-  show("Tổng kết",[r.duoc,r.hut,r.mai].filter(Boolean).join("\n\n"),true);
-  await say([{text:"Được. "+r.duoc},{text:"Hụt. "+r.hut},{text:"Mai. "+r.mai}]);
   finish(r,avg);
 }
 async function finish(r,avg){
   if(finished)return;finished=true;gen++;clearInterval(tick);stopSpeak();
-  if(!r){const rts=log.filter(x=>x.rt!=null).map(x=>x.rt);avg=rts.length?(rts.reduce((a,b)=>a+b,0)/rts.length):null;r={duoc:"Buổi tập dừng sớm, chưa có tổng kết.",hut:"",mai:""};}
-  const mins=Math.round((Date.now()-sessionStart)/60000), pts=log.reduce((a,x)=>a+x.d,0);
+  if(!r){const rts=log.filter(x=>x.rt!=null).map(x=>x.rt);avg=rts.length?(rts.reduce((a,b)=>a+b,0)/rts.length):null;r={duoc:reviews.length?reviews.map(v=>v.ten+": đúng luật "+v.dung+" trên "+v.tong+" lượt").join(". ")+".":"Buổi tập dừng sớm, chưa có chặng nào được soát.",hut:"",mai:""};}
+  const mins=Math.round((Date.now()-sessionStart)/60000), slowN=log.filter(x=>x.rt!=null&&x.rt>3).length;
   $("run").classList.add("hidden");$("done").classList.remove("hidden");
   const N=$("doneNums");N.textContent="";
-  [[mins+" phút","đã tập"],[log.length,"lượt đáp"],[log.length?(pts/log.length).toFixed(1)+" / 2":"0","điểm trung bình"],[avg!=null?avg.toFixed(1)+" giây":"không đo","phản xạ trung bình"]]
+  [[mins+" phút","đã tập"],[log.length,"lượt đáp"],[slowN,"lượt nói sau hơn 3 giây"],[avg!=null?avg.toFixed(1)+" giây":"không đo","phản xạ trung bình"]]
    .forEach(([v,l])=>{const d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("span");b.textContent=v;s.textContent=l;d.append(b,s);N.append(d);});
   $("dDuoc").textContent=r.duoc||"";$("dHut").textContent=r.hut||"";$("dMai").textContent=r.mai||"";
-  const rec={buoi:state.buoi,ngay:new Date().toISOString(),phut:mins,baihoc:(lessonNow()||{}).ten||"ôn tập",luot:log.length,diem:log.length?+(pts/log.length).toFixed(2):0,
+  const rec={buoi:state.buoi,ngay:new Date().toISOString(),phut:mins,baihoc:(lessonNow()||{}).ten||"ôn tập",luot:log.length,soat:reviews,
     phanxa:avg!=null?+avg.toFixed(2):null,quansat:memory.slice(0,12),duoc:r.duoc,hut:r.hut,mai:r.mai,chitiet:log.slice(0,300)};
   const enough=log.length>=8;
   if(enough){state.buoi++;if(segs.some(s=>s.id==="baihoc")&&si>1)state.baihoc++;state.ghichu=[r.hut,r.mai].filter(Boolean).join(" ").slice(0,400);}
@@ -531,7 +562,7 @@ function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioCo
   notes.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.62,t+d+.1);
     g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.16);});}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,summary");if(!b)return;sfx(b.id==="startBtn"?"start":b.id==="bEnd"?"end":b.id==="bHome"?"back":"pop");},true);
-const BUILD="03/12 lúc 20:18:58";
+const BUILD="03/12 lúc 20:32:34";
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
   if(LT.get("lt_v")!=="2"){if(LT.get("lt_voice")!=="__gemini")LT.set("lt_voice","");LT.set("lt_v","2");}
@@ -574,7 +605,7 @@ $("startBtn").addEventListener("click",()=>{
   buildSegs();$("home").classList.add("hidden");$("run").classList.remove("hidden");
   if(!tts&&synthOK){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(" "));}catch(e){}}
   if(!dict){const t=$("typed");t.classList.remove("hidden");try{t.focus();}catch(e){}}
-  sessionStart=Date.now();si=-1;log=[];memory=[];finished=false;paused=false;busy=false;waiting=false;listening=false;pending=null;hist=[];
+  sessionStart=Date.now();si=-1;log=[];memory=[];reviews=[];finished=false;paused=false;busy=false;waiting=false;listening=false;pending=null;hist=[];
   $("bPause").textContent="Tạm nghỉ";$("done").classList.add("hidden");
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{});}catch(e){}
   tick=setInterval(updateBar,1000);nextSeg();
