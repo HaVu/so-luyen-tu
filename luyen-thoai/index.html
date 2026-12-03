@@ -127,7 +127,13 @@ body{background:var(--bg)}
     <h2>Cài đặt một lần</h2>
     <p class="sub">Khóa chỉ lưu trên máy này, không gửi đi đâu ngoài Anthropic và Google.</p>
     <p><label for="kClaude">Khóa API Claude (bắt buộc, để chấm và đóng vai)</label><br><input id="kClaude" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
-    <p><label for="kGemini">Khóa Gemini của Google AI Studio (không bắt buộc, để có giọng đọc tự nhiên)</label><br><input id="kGemini" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
+    <p><label for="vSel">Giọng đọc</label><br>
+      <select id="vSel" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></select></p>
+    <div class="row"><label for="vRate">Tốc độ đọc</label>
+      <select id="vRate" style="padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"><option value="0.85">Chậm</option><option value="0.95">Vừa</option><option value="1.08">Nhanh</option></select>
+      <button class="chip" id="bTry">Nghe thử</button></div>
+    <p class="sub">Mặc định app đọc bằng giọng tiếng Việt có sẵn của máy, không cần khóa nào. Máy có nhiều giọng tiếng Việt thì chọn ở đây.</p>
+    <p><label for="kGemini">Khóa Gemini của Google AI Studio (chỉ cần khi anh chọn giọng Gemini ở trên)</label><br><input id="kGemini" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
     <p class="sub" id="usageLine"></p>
     <div class="row"><button class="chip" id="bExport">Chép nhật ký các buổi tập</button><span class="sub" id="exportMsg"></span></div>
   </section>
@@ -352,20 +358,22 @@ let synthOK=("speechSynthesis" in window)&&(typeof SpeechSynthesisUtterance!=="u
 function synthSpeak(lines){return new Promise(res=>{
   const texts=lines.filter(l=>l.text).map(l=>String(l.text));if(!texts.length)return res();
   const my=++synthRun;let i=0,wd=null,vi=null;
-  try{vi=(speechSynthesis.getVoices()||[]).find(v=>/^vi/i.test(v.lang))||null;}catch(e){}
+  vi=pickVoice();
   const done=()=>{clearTimeout(wd);res();};
   const next=()=>{clearTimeout(wd);if(i>=texts.length||paused||my!==synthRun)return done();
     const txt=texts[i++];let started=false;
-    try{const u=new SpeechSynthesisUtterance(txt);u.lang="vi-VN";if(vi)u.voice=vi;u.rate=1.05;
+    try{const u=new SpeechSynthesisUtterance(txt);u.lang="vi-VN";if(vi)u.voice=vi;u.rate=+((window.LT&&LT.get("lt_rate"))||0.95);
       u.onstart=()=>{started=true;};u.onend=next;u.onerror=()=>{if(!started){synthOK=false;pillTts();}done();};
       speechSynthesis.speak(u);}catch(e){synthOK=false;pillTts();return done();}
     wd=setTimeout(()=>{if(!started){synthOK=false;pillTts();try{speechSynthesis.cancel();}catch(e){}done();}else{wd=setTimeout(next,6000+txt.length*110);}},3500);};
   next();});}
+function viVoices(){let vs=[];try{vs=speechSynthesis.getVoices()||[];}catch(e){}return vs.filter(v=>/^vi/i.test(v.lang));}
+function pickVoice(){const vs=viVoices(),want=(window.LT&&LT.get("lt_voice"))||"";return vs.find(v=>v.name===want)||vs.find(v=>/premium|cao cấp/i.test(v.name))||vs.find(v=>/enhanced|nâng cao/i.test(v.name))||vs[0]||null;}
 function stopSpeak(){window.LT&&LT.stopAudio();try{tts&&tts.stop();}catch(e){}synthRun++;try{synthOK&&speechSynthesis.cancel();}catch(e){}}
-function canSpeak(){return !!tts||synthOK||!!(window.LT&&LT.gkey());}
-function pillTts(){const e=$("pTts");if(window.LT&&LT.gkey()){e.textContent="Đọc to: giọng Gemini";e.className="pill on";}else if(tts){e.textContent="Đọc to: có";e.className="pill on";}else if(synthOK){e.textContent="Đọc to: giọng của máy";e.className="pill on";}else{e.textContent="Đọc to: không";e.className="pill off";}}
+function canSpeak(){return !!tts||synthOK||!!(window.LT&&LT.gkey()&&LT.get("lt_voice")==="__gemini");}
+function pillTts(){const e=$("pTts");if(window.LT&&LT.gkey()&&LT.get("lt_voice")==="__gemini"){e.textContent="Đọc to: giọng Gemini";e.className="pill on";}else if(tts){e.textContent="Đọc to: có";e.className="pill on";}else if(synthOK){e.textContent="Đọc to: giọng của máy";e.className="pill on";}else{e.textContent="Đọc to: không";e.className="pill off";}}
 async function say(lines){lastSpoken=lines;if(paused)return;
-  if(window.LT&&LT.gkey()){if(await LT.speak(lines))return;}
+  if(window.LT&&LT.gkey()&&LT.get("lt_voice")==="__gemini"){if(await LT.speak(lines))return;}
   if(tts){try{await tts.speak(lines.filter(l=>l.text).map(l=>({text:String(l.text).slice(0,1900),voice:l.voice||"buttery",language:"vi"})));}catch(e){}return;}
   if(synthOK)await synthSpeak(lines);}
 function voiceOf(w){w=(w||"").toLowerCase();if(w.indexOf("tú")>=0)return"airy";if(w.indexOf("thảo")>=0)return"glassy";if(w.indexOf("khách")>=0)return"rounded";return"buttery";}
@@ -509,7 +517,15 @@ async function finish(r,avg){
 if(window.LT){
   const kc=$("kClaude"),kg=$("kGemini");kc.value=LT.ckey();kg.value=LT.gkey();
   kc.addEventListener("change",()=>{LT.set("lt_ckey",kc.value.trim());$("startBtn").textContent="Bắt đầu buổi tập";});
-  kg.addEventListener("change",()=>{LT.set("lt_gkey",kg.value.trim());pillTts();});
+  kg.addEventListener("change",()=>{LT.set("lt_gkey",kg.value.trim());fillVoices();pillTts();});
+  const vs=$("vSel"),vr=$("vRate");vr.value=LT.get("lt_rate")||"0.95";
+  function fillVoices(){const cur=LT.get("lt_voice");vs.textContent="";const add=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;vs.append(o);};
+    add("","Tự động: giọng tiếng Việt tốt nhất của máy");viVoices().forEach(v=>add(v.name,"Giọng của máy: "+v.name));if(LT.gkey())add("__gemini","Giọng Gemini (cần khóa, tốn phí riêng)");
+    vs.value=[...vs.options].some(o=>o.value===cur)?cur:"";}
+  fillVoices();try{speechSynthesis.addEventListener("voiceschanged",fillVoices);}catch(e){}setTimeout(fillVoices,800);
+  vs.addEventListener("change",()=>{LT.set("lt_voice",vs.value);pillTts();});
+  vr.addEventListener("change",()=>{LT.set("lt_rate",vr.value);});
+  $("bTry").addEventListener("click",()=>{LT.unlock();stopSpeak();say([{text:"Chào anh Hà. Em là Tú nè. Anh Tí ơi, sao tiền điện tháng này gấp đôi vậy?",voice:"airy"}]);});
   $("usageLine").textContent=LT.usageText();
   $("bExport").addEventListener("click",()=>{const t=LT.exportLog();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$("exportMsg").textContent="Đã chép. Dán vào chat với Claude là xong.";}).catch(()=>{$("exportMsg").textContent="Máy không cho chép tự động.";});});
   setTimeout(()=>{const e=$("pDb");e.textContent="Lưu nhật ký: trên máy này";e.className="pill on";const p=$("pSample");p.textContent="Claude: qua khóa API";pillTts();},1200);
