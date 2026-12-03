@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Luyện Thoại</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Luyện Thoại">
+<meta name="theme-color" content="#fff6ea">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bitter:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -61,13 +65,46 @@ td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
 .nums span{color:var(--muted);font-size:14px}
 @media (prefers-reduced-motion:no-preference){#barFill{transition:width .6s linear}}
 </style>
+<style id="skin">
+/* Tiệm thú cưng: nền kem, gỗ nâu, hồng san hô và xanh bạc hà; linh vật là chú corgi trắng bằng đất sét. */
+:root{--bg:#fff6ea;--surface:#fffdf8;--line:#e7cdb2;--text:#4a3526;--muted:#8d705c;--accent:#e9736b;--good:#2f9f78;--bad:#d4504c;--wood:#b98a62;color-scheme:light}
+body{background:var(--bg)}
+.awning{height:74px;margin:-28px -20px -6px;background:url(skin/awning.webp) center top/100% 100% no-repeat}
+.hero{display:flex;align-items:center;gap:16px}
+.hero img{width:112px;height:auto;flex:none}
+.card{background:var(--surface);border:3px solid var(--wood);border-radius:18px;box-shadow:0 4px 0 #ead2b8}
+.card h2{color:#a0704a}
+.card h2::before{content:"";display:inline-block;width:18px;height:18px;margin-right:7px;vertical-align:-3px;background:url(skin/paw.webp) center/contain no-repeat}
+.chip{border:0;border-radius:0;background:url(skin/btn-cream.webp) center/100% 100% no-repeat;padding:13px 24px;font-weight:600;color:var(--text)}
+.chip[aria-pressed="true"]{background:url(skin/btn-mint.webp) center/100% 100% no-repeat;color:#1f5a45}
+#startBtn{background:url(skin/btn-coral.webp) center/100% 100% no-repeat;border-radius:0;color:#fff;text-shadow:0 2px 0 #b9544d;padding:30px 22px;font-size:26px}
+.pill{background:var(--surface)}
+#run{background:var(--bg) url(skin/paw.webp) right 14px top 10px/26px no-repeat}
+#top{padding-right:52px}
+#bar{background:#f1dcc5;height:8px;border-radius:6px}
+#barFill{border-radius:6px}
+#who{color:#c9574f}
+#mine{border-left-color:var(--wood)}
+#typed{border:3px solid var(--wood);border-radius:14px}
+#status{border-top:3px solid var(--line);background:var(--surface);padding-right:150px;text-align:left;padding-left:22px;min-height:66px;display:flex;align-items:center}
+#ctl{background:var(--surface)}
+#ctl button{border:0;border-radius:0;background:url(skin/btn-cream.webp) center/100% 100% no-repeat;padding:13px 20px;color:var(--text);font-weight:600}
+#masc{position:fixed;right:14px;bottom:86px;width:128px;height:auto;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(120,80,40,.25))}
+.nums div{border:3px solid var(--wood);border-radius:16px}
+.donehero{display:flex;align-items:center;gap:16px}.donehero img{width:120px}
+@media (max-width:520px){#masc{width:96px}.hero img{width:84px}#status{padding-right:112px}}
+</style>
 </head>
 <body>
 
 <main id="home">
-  <div>
-    <h1>Luyện Thoại</h1>
-    <p class="sub" id="homeSub">Buổi số 1. Mở lên, bấm một nút, rồi nghe và nói.</p>
+  <div class="awning" aria-hidden="true"></div>
+  <div class="hero">
+    <img src="skin/m-cheer.webp" alt="Chú corgi trắng của tiệm">
+    <div>
+      <h1>Luyện Thoại</h1>
+      <p class="sub" id="homeSub">Buổi số 1. Mở lên, bấm một nút, rồi nghe và nói.</p>
+    </div>
   </div>
   <section class="card">
     <h2>Bài học hôm nay</h2>
@@ -114,6 +151,7 @@ td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
     <textarea id="typed" class="hidden" placeholder="Bấm micro trên bàn phím rồi nói. Ngừng 2 giây là app tự gửi." autocomplete="off"></textarea>
     <div id="feedback"></div>
   </div>
+  <img id="masc" src="skin/m-play.webp" alt="">
   <div id="status"></div>
   <div id="ctl">
     <button id="bRepeat">Nhắc lại</button>
@@ -125,7 +163,7 @@ td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
 </div>
 
 <main id="done" class="hidden">
-  <h1>Xong buổi hôm nay</h1>
+  <div class="donehero"><img src="skin/m-cheer.webp" alt=""><h1>Xong buổi hôm nay</h1></div>
   <div class="nums" id="doneNums"></div>
   <section class="card"><h2>Được</h2><p class="big" id="dDuoc"></p></section>
   <section class="card"><h2>Hụt</h2><p class="big" id="dHut"></p></section>
@@ -307,7 +345,8 @@ use("db").then(async x=>{db=x;pill("pDb","Lưu nhật ký",!!x);if(!x)return;
   try{const s=unwrap(await db.doc("state/main").get());if(s&&s.buoi&&s.buoi>=state.buoi){Object.assign(state,s);lsSet();renderHome();}}catch(e){}});
 
 /* ---------- Nói và nghe ---------- */
-function setStatus(t,c){const e=$("status");e.textContent=t;e.className=c||"";}
+function setStatus(t,c){const e=$("status");e.textContent=t;e.className=c||"";mascot(t,c);}
+function mascot(t,c){const m=$("masc");if(!m)return;const k=/tạm nghỉ/i.test(t)?"m-sleep":c==="listen"?"m-listen":c==="err"?"m-sad":/đang đọc|giảng/i.test(t)?"m-talk":c==="think"?"m-think":"m-play";const u="skin/"+k+".webp";if(m.getAttribute("src")!==u)m.setAttribute("src",u);}
 function show(who,text,long){$("who").textContent=who||"";const p=$("prompt");p.textContent=text||"";p.classList.toggle("long",!!long);$("stage").scrollTop=0;}
 let synthOK=("speechSynthesis" in window)&&(typeof SpeechSynthesisUtterance!=="undefined"), synthRun=0;
 function synthSpeak(lines){return new Promise(res=>{
