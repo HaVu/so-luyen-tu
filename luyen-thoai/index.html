@@ -111,7 +111,7 @@ body{background:var(--bg)}
   <details class="card" id="setCard">
     <summary>Cài đặt: khóa API, giọng đọc, nhật ký</summary>
     <p class="sub">Khóa chỉ lưu trên máy này, không gửi đi đâu ngoài Anthropic và Google.</p>
-    <p><label for="kClaude">Khóa API Claude (bắt buộc, để chấm và đóng vai)</label><br><input id="kClaude" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
+    <p><label for="kClaude">Khóa API Claude (để Claude ra đề mới và đóng vai)</label><br><input id="kClaude" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
     <p><label for="vSel">Giọng đọc</label><br>
       <select id="vSel" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></select></p>
     <div class="row"><label for="vRate">Tốc độ đọc</label>
@@ -127,6 +127,7 @@ body{background:var(--bg)}
     <h2>Bài học hôm nay</h2>
     <p class="lesson-title" id="homeLesson"></p>
     <p class="sub" id="homeNote"></p>
+    <details id="homeLec" class="hidden"><summary>Bài giảng của bài hôm nay (mở ra khi cần, không bắt buộc)</summary><p class="sub" id="homeLecText" style="white-space:pre-wrap"></p></details>
   </section>
   <section class="card">
     <h2>Buổi tập dài bao lâu</h2>
@@ -148,7 +149,7 @@ body{background:var(--bg)}
   </div>
   <button id="startBtn">Bắt đầu buổi tập</button>
   <p class="sub" id="ver"></p>
-  <p class="sub">Trong buổi tập anh nói được các lệnh: <b>bỏ qua</b>, <b>nhắc lại</b>, <b>qua chặng</b>, <b>tạm nghỉ</b>, <b>kết thúc buổi</b>.</p>
+  <p class="sub">Trong buổi tập anh nói được các lệnh: <b>bỏ qua</b>, <b>nhắc lại</b>, <b>qua chặng</b>, <b>tạm nghỉ</b>, <b>kết thúc buổi</b>. Ở chặng bài học có thêm lệnh <b>nghe giảng</b>.</p>
 </main>
 
 <div id="run" class="hidden">
@@ -164,6 +165,7 @@ body{background:var(--bg)}
   <img id="masc" src="skin/m-play.webp" alt="">
   <div id="status"></div>
   <div id="ctl">
+    <button id="bLecture" class="hidden">Nghe giảng</button>
     <button id="bRepeat">Nhắc lại</button>
     <button id="bSkip">Bỏ qua câu này</button>
     <button id="bNext">Qua chặng</button>
@@ -193,17 +195,22 @@ window.LT=(function(){
   const SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   function month(){return new Date().toISOString().slice(0,7);}
   function track(u){if(!u)return;let o={};try{o=JSON.parse(g("lt_usage")||"{}");}catch(e){}const m=month();o[m]=o[m]||{i:0,o:0,n:0};o[m].i+=u.input_tokens||0;o[m].o+=u.output_tokens||0;o[m].n++;st("lt_usage",JSON.stringify(o));}
-  function usageText(){let o={};try{o=JSON.parse(g("lt_usage")||"{}");}catch(e){}const u=o[month()];return u?("Tháng này app đã gọi Claude "+u.n+" lượt, khoảng "+Math.round(u.i/1000)+" nghìn token vào và "+Math.round(u.o/1000)+" nghìn token ra."):"Tháng này app chưa gọi Claude lượt nào.";}
+  let usageText=function(){let o={};try{o=JSON.parse(g("lt_usage")||"{}");}catch(e){}const u=o[month()];return u?("Tháng này app đã gọi Claude "+u.n+" lượt, khoảng "+Math.round(u.i/1000)+" nghìn token vào và "+Math.round(u.o/1000)+" nghìn token ra."):"Tháng này app chưa gọi Claude lượt nào.";}
+  const _ut=usageText;usageText=function(){const e=g("lt_lasterr");return _ut()+(e?" Lần gọi Claude gần nhất bị lỗi "+e:"");};
+  async function post(body){let r;
+    try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":ckey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});}catch(e){throw{code:"mất mạng"};}
+    if(!r.ok){let m="";try{m=((await r.json()).error||{}).message||"";}catch(e){}st("lt_lasterr",r.status+(m?": "+m.slice(0,200):""));
+      throw{status:r.status,code:r.status===401?"sai khóa":r.status===429?"rate_limited":/credit|billing/i.test(m)?"hết credit":("lỗi "+r.status+(m?": "+m.slice(0,160):""))};}
+    return r.json();}
   async function claudeCall(prompt){
-    const key=ckey();if(!key)throw{code:"chưa có khóa"};let r;
-    try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:g("lt_model")||"claude-sonnet-5-5",max_tokens:800,messages:[{role:"user",content:prompt}],
-        tools:[{name:"tra_loi",description:"Trả kết quả cho app theo đúng các trường được yêu cầu trong lời nhắc.",input_schema:{type:"object",properties:{nhan_xet:{type:"string"},diem:{type:"integer"},nguoi_noi:{type:"string"},tiep:{type:"string"},ghi_nho:{type:"string"},dung:{type:"integer"},tong:{type:"integer"},nhac:{type:"string"},lech:{type:"array",items:{type:"object",properties:{cau:{type:"string"},vi_sao:{type:"string"}}}}}}}],
-        tool_choice:{type:"tool",name:"tra_loi"}})});}catch(e){throw{code:"mất mạng"};}
-    if(!r.ok){let m="";try{m=((await r.json()).error||{}).message||"";}catch(e){}
-      throw{code:r.status===401?"sai khóa":r.status===429?"rate_limited":/credit|billing/i.test(m)?"hết credit":"lỗi "+r.status};}
-    const j=await r.json();track(j.usage);offlineSaid=false;const tu=(j.content||[]).find(c=>c.type==="tool_use");
-    return{text:tu?JSON.stringify(tu.input||{}):(j.content||[]).map(c=>c.text||"").join("")};
+    if(!ckey())throw{code:"chưa có khóa"};const model=g("lt_model")||"claude-sonnet-5-5";
+    const tools=[{name:"tra_loi",description:"Trả kết quả cho app. Gọi công cụ này đúng một lần, điền các trường mà lời nhắc yêu cầu.",input_schema:{type:"object",properties:{nguoi_noi:{type:"string"},tiep:{type:"string"},ghi_nho:{type:"string"},nhac:{type:"string"},dung:{type:"integer"},tong:{type:"integer"},lech:{type:"array",items:{type:"object",properties:{cau:{type:"string"},vi_sao:{type:"string"}}}}}}}];
+    let j;
+    try{if(g("lt_plain")==="1")throw{status:400,code:"plain"};
+      j=await post({model:model,max_tokens:4000,messages:[{role:"user",content:prompt+"\n\nGửi kết quả bằng cách gọi công cụ tra_loi với đúng các trường của đối tượng JSON nói trên."}],tools:tools});}
+    catch(e){if(e&&e.status===400&&e.code!=="hết credit"){j=await post({model:model,max_tokens:4000,messages:[{role:"user",content:prompt}]});st("lt_plain","1");}else throw e;}
+    track(j.usage);offlineSaid=false;st("lt_lasterr","");const tu=(j.content||[]).find(c=>c.type==="tool_use");
+    return{text:tu?JSON.stringify(tu.input||{}):(j.content||[]).filter(c=>c.type==="text").map(c=>c.text||"").join("")};
   }
   async function tts1(text,voice){
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"x-goog-api-key":gkey(),"Content-Type":"application/json"},
@@ -230,14 +237,91 @@ window.LT=(function(){
         rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")rej({code:"not_granted"});};
         rec.onend=()=>{cbS({state:"idle",reason:"stopped"});};rec.start();}catch(e){rej({code:"failed"});}});},
       stop(){return new Promise(res=>{if(!rec)return res();const t=setTimeout(res,900);rec.addEventListener("end",()=>{clearTimeout(t);res();},{once:true});try{rec.stop();}catch(e){clearTimeout(t);res();}});}};}
-  const BANK={khoidong:["Cái ghế.","Ly cà phê.","Máy lạnh.","Dây sạc.","Thang máy.","Hóa đơn.","Cái gương.","Đôi dép."],
-    mat:["Tả một người anh gặp hôm nay: một việc họ làm đi làm lại.","Cũng người đó: một chỗ họ nói một đằng làm một nẻo.","Tả một người bán hàng anh gặp gần đây bằng ba hành vi.","Tả một người trong nhà: một chi tiết nhỏ trên người họ kể được chuyện gì."],
-    luoi:["Lấy người anh vừa tả, nén thành một câu không quá mười tiếng.","Tả người đó bằng ba so sánh, cái thứ ba lệch hẳn.","Câu mồi: hôm qua anh dắt Tú đi ăn mừng. Bẻ một điều người nghe tự hiểu."],
-    lo:["Tú: Anh Tí, sao tiền điện tháng này gấp đôi mà anh vẫn ngủ ở công ty?","Thảo: Anh Hà ơi, em gửi nhầm file cho khách rồi, chắc em nghỉ việc luôn quá.","Khách: Thầy coi giùm con, năm nay con có đổi việc được không?","Tú: Em mới nghĩ ra ý quay clip trong nghĩa địa, anh đi trước dò đường nha.","Thảo: Anh Hà, em pha cà phê cho anh mà lỡ bỏ muối, anh uống đỡ được không?","Khách: Thầy ơi, người yêu con nói cần không gian riêng, vậy là sao thầy?"],
-    other:["Kể liền ba hành vi của người bán hàng gần nhất anh gặp.","Bào chữa trong một phút: cái ghế này có lỗi.","Tường thuật như trận chung kết: Thảo pha mì."]};
-  function bank(seg,code){const k=seg==="baihoc"?"mat":seg,arr=BANK[k]||BANK.other;bi[k]=bi[k]||0;const t=arr[bi[k]++%arr.length];let nx="";
-    if(!offlineSaid){offlineSaid=true;nx="Chưa gọi được Claude, lý do: "+code+". Tôi chuyển sang tự tập: vẫn có đề, nhưng không có nhận xét.";}
-    const m=t.match(/^(Tú|Thảo|Khách): (.*)$/);return{nhan_xet:nx,diem:0,nguoi_noi:m?m[1]:"Huấn luyện",tiep:m?m[2]:t,ghi_nho:""};}
+  /* ----- Bộ đề có sẵn: ghép từ nhiều rổ, rút không hoàn lại cho tới khi hết rổ, nhớ qua các buổi ----- */
+  const R={
+   vat:["cái ghế","ly cà phê","máy lạnh","dây sạc","thang máy","hóa đơn","cái gương","đôi dép","chìa khóa","áo mưa","bãi giữ xe","tủ lạnh","con mèo","quạt trần","thẻ ngân hàng","cái nón","bàn phím","ổ bánh mì","kính mát","đèn đỏ","cái mền","hộp cơm","tai nghe","cầu thang","máy giặt","biển số xe","cái ô","tờ lịch","bình nước","vé số","cây chổi","ổ khóa","cái gối","nồi cơm điện","xe đẩy hàng","bảng hiệu","cái còi","thùng rác","cửa cuốn","điều khiển ti vi","cục pin","khẩu trang","bàn ủi","móc áo","cái thang","ống hút","hộp quẹt","đồng hồ báo thức","mũ bảo hiểm","cây kéo","băng keo","cái cân","sổ tay","con dấu","ghế đá","cột điện","bánh tráng","ly trà sữa","tô phở","đôi đũa","cái muỗng","chai nước mắm","tủ thuốc","bàn chải","khăn tắm","cái lược","dao cạo","vòi nước","ổ điện","bóng đèn","rèm cửa","chậu cây","hồ cá","lồng chim","dây phơi","cái xô","bao gạo","hũ muối","cái thớt","cái chảo","lò vi sóng","bình ga","hộp thư","chuông cửa","camera","cái loa","micro","chân máy quay","thẻ nhớ","kịch bản","bảng trắng","bút lông","giấy nhớ","máy in","thùng giấy","xe máy","bình xăng","gương chiếu hậu","yên xe","cây cầu","bến xe","vé tàu","va li","bãi biển","cái phao","kem chống nắng","con cua","quán nhậu","ly bia","hột vịt lộn","xe nước mía","gánh hàng rong","sạp báo","tiệm cầm đồ","máy rút tiền","phòng gym","quả tạ","thảm tập","sân bóng","huy chương","cái võng","mùng","nhang muỗi","lư hương","bao lì xì","cây mai","dưa hấu","nồi lẩu","xiên nướng","bịch khăn giấy","thẻ giữ xe","áo khoác","cà vạt","đôi vớ","dây nịt","bàn cờ","lá bài","trái bóng bay","cái diều","bình hoa","tấm thiệp","hộp quà","cây nến","cái bật lửa"],
+   an:["Hôm nay trời nóng quá.","Tháng này em hết tiền rồi.","Anh ăn cơm chưa?","Kẹt xe từ sáng tới giờ.","Sếp mới nhắn họp gấp.","Quán này đông ghê.","Em mới cắt tóc đó.","Máy lạnh lại hư nữa rồi.","Cuối tuần này anh rảnh không?","Con mèo nhà em bỏ ăn.","Điện thoại em sắp hết pin.","Tối nay cúp điện cả khu.","Em ngủ có ba tiếng à.","Giá xăng lại lên.","Mai là hạn nộp bài.","Anh chạy xe cẩn thận nha.","Nhà em mới chuyển trọ.","Mưa lớn quá về không được.","Ly này ít đá nhiều đường.","Wifi công ty yếu quá.","Em đang giảm cân.","Bà chủ nhà mới tăng tiền.","Anh ơi cho em mượn sạc.","Hôm qua em mơ thấy anh.","Thang máy đang bảo trì.","Shipper gọi nãy giờ kìa.","Em quên mang áo mưa.","Món này cay quá trời.","Ghế này có ai ngồi chưa?","Tết này anh về quê không?","Em mới bị trừ lương.","Clip mới lên được một trăm lượt xem.","Khách chê kịch bản dài.","Chủ nhật này công ty đi chơi.","Em sợ ma lắm.","Đồng hồ anh chạy sai rồi.","Hết giấy in rồi anh ơi.","Em vừa tập gym về.","Bún bò hôm nay hết sớm.","Anh nhìn gì em vậy?","Em đặt bàn bảy giờ rồi.","Xe em bị thủng lốp.","Cuộc họp dời sang chiều.","Em mới học lái xe.","Chị ấy nghỉ phép cả tuần.","Phòng này hơi bí.","Em trả góp cái điện thoại.","Nhà hàng xóm đang sửa.","Ổ cứng đầy mất rồi.","Em lỡ chuyến xe cuối."],
+   nguoi:["bạn diễn","chủ quán cà phê","shipper","nhà tài trợ","bác bảo vệ","chị kế toán","anh quay phim","cô bán tạp hóa","tài xế công nghệ","bà chủ nhà trọ","đứa em họ","ông chú hàng xóm","bạn thực tập","anh dựng phim","chị trang điểm","đạo diễn hình","khách đặt quảng cáo","cô giáo cũ","thằng bạn thân","mẹ anh","ba anh","bà ngoại","chị bán bánh mì","anh sửa xe","nhân viên ngân hàng","người mẫu ảnh","bạn cùng phòng cũ","trưởng nhóm sản xuất","ông thợ hớt tóc","cô chủ tiệm thú cưng","anh bán vé số","chị lễ tân","ông tổ trưởng dân phố","bạn chơi game chung","anh giao nước","người quản lý quán net"],
+   tinh:["kỹ tính","hay do dự","keo kiệt","nhiệt tình quá mức","sĩ diện","lười","cẩn thận","nóng tính","khéo ăn nói","hay quên","thích làm sếp","sợ mất lòng","mê tín","hay khoe","ba phải","lạc quan","bi quan","nghiện điện thoại","sống ảo","tiết kiệm","hào phóng","nhiều chuyện","kín tiếng","cầu toàn","dễ dãi","tham công tiếc việc","trẻ con","khó gần","tốt bụng","lì"],
+   tunoi:["Em dễ tính lắm.","Anh không quan tâm mạng xã hội.","Tôi nói thẳng, không thích vòng vo.","Em không thích ồn ào thị phi.","Anh không cần ai khen.","Em sống đơn giản thôi.","Tôi không bao giờ đi trễ.","Em không mê tín đâu.","Anh thoải mái chuyện tiền bạc.","Em ít nói lắm.","Tôi không để bụng.","Em đang tiết kiệm.","Anh không ghen.","Em không quan tâm người ta nghĩ gì.","Tôi rất tôn trọng ý kiến mọi người.","Em bận lắm, không có thời gian.","Anh chỉ góp ý thôi chứ không ép.","Em không thích chụp hình.","Tôi ăn uống lành mạnh.","Em sắp nghỉ chơi game rồi.","Anh ngủ sớm lắm.","Em không biết nói dối.","Tôi làm vì đam mê, không vì tiền.","Em không kén chọn.","Em hiền mà.","Tôi công tư phân minh.","Em không thích nói xấu ai.","Anh hết giận rồi.","Em tự lập từ nhỏ.","Tôi nghe ai góp ý cũng được hết.","Em không sợ ma.","Anh biết lắng nghe lắm.","Em không cần quà đâu.","Tôi không thích khoe.","Em chỉ uống một ly thôi.","Anh có trách nhiệm lắm.","Em không hối hận gì hết.","Tôi dễ ngủ lắm.","Em không bao giờ coi điện thoại lúc ăn.","Anh rất đúng giờ."],
+   chitiet:["móng tay cắt sát, riêng ngón út để dài","ba lô mới, khóa kéo treo một con gấu cũ sờn","đồng hồ đeo tay chạy chậm mười phút","áo sơ mi ủi phẳng, cổ tay áo dính mực","ví dày cộm toàn hóa đơn","điện thoại để im lặng nhưng úp sấp trên bàn","giày thể thao trắng tinh, đế mòn một bên","tóc nhuộm, chân tóc đen mọc ra ba phân","nhẫn đeo ở ngón trỏ, cứ xoay hoài","mang hai cái điện thoại, một cái nứt màn hình","túi xách đắt tiền, bên trong có bịch ni lông gấp gọn","nón bảo hiểm dán tên mình bằng băng keo","ly cà phê uống còn một nửa, đá tan hết","sổ tay bìa da, chỉ viết ba trang đầu","kính cận có một bên gọng dán keo","áo khoác mặc giữa trưa nắng, kéo khóa tới cổ","chìa khóa xe móc chung với thẻ tập gym đã hết hạn","hình nền điện thoại là chính mình","bấm bút liên tục khi người khác nói","ngồi ghế chỉ ngồi một nửa","gọi món xong mới hỏi giá","đếm tiền thối hai lần","vào quán là chọn bàn sát tường, mặt quay ra cửa","xăm một chữ ở cổ tay, lấy đồng hồ che lại","mang dép lê nhưng cắt móng chân rất kỹ","tai nghe đeo một bên","bình nước dán nhãn tên","khẩu trang kéo xuống cằm mỗi khi cười","áo thun in tên một công ty đã đóng cửa","sạc dự phòng quấn dây thun","cười thì lấy tay che miệng","ba lô đeo phía trước ngực","chụp hình món ăn xong không đăng","dắt xe ra khỏi bãi rồi mới đội nón","trả lời tin nhắn bằng ghi âm","đi thang bộ dù có thang máy","mua hai ly, uống một ly","viết tay trái, cầm đũa tay phải","đứng xếp hàng mà cứ nhìn đồng hồ","trong ví có hình thẻ của mẹ"],
+   ten:["Ngân","Phúc","Trâm","Khoa","Vy","Tùng","Hạnh","Lộc","My","Quân","Nhi","Thịnh","Oanh","Đạt","Yến","Bảo","Lan","Sang","Diệu","Kiệt"],
+   nghe:["kế toán","bán bảo hiểm","chạy xe công nghệ","dạy mầm non","làm móng","bán đất","lập trình","làm văn phòng","bán hàng online","làm bảo vệ","pha chế","chụp ảnh cưới","dạy yoga","làm ngân hàng","sửa điện thoại","bán vé số","làm công chức","nấu bếp","làm tóc","dạy lái xe","làm kiểm toán","bán thuốc tây","livestream bán quần áo","làm bác sĩ thú y","viết nội dung quảng cáo","làm nhân sự","giao hàng","bán mỹ phẩm","làm hướng dẫn viên","thất nghiệp được ba tháng"],
+   khach2:["Em đi với mẹ em, tại mẹ em không tin thầy.","Em tới coi giùm bạn em, bạn em ngại.","Em coi ba thầy rồi, mỗi thầy nói một kiểu.","Em không tin bói toán đâu, em tới cho vui.","Em mới chia tay hôm qua.","Em tới vì sếp em kêu tới.","Em đi một mình, chồng em chờ ngoài xe.","Em xin nghỉ làm buổi sáng để tới đây.","Em chỉ có mười lăm phút thôi thầy.","Em mang theo hình người yêu cũ.","Nhà em ba đời làm thầy cúng.","Em mới trúng số hai trăm nghìn.","Em nuôi bảy con mèo.","Em ở chung nhà với mẹ chồng.","Em đang tính mở quán trà sữa.","Em vừa mua xe trả góp.","Em tuổi dần mà em sợ chó.","Em hay nằm mơ thấy mình đi thi.","Em làm ca đêm, ngủ ban ngày.","Em mới bị sếp cho nghỉ.","Em tới trễ tại em đi lộn nhà.","Em học bốn năm đại học, giờ làm trái ngành.","Em muốn hỏi chuyện tình duyên, mà hỏi giùm bạn.","Em quen người yêu qua game.","Em dọn nhà sáu lần trong hai năm.","Em ăn chay ngày rằm, còn lại ăn lẩu.","Em mới xăm tên người yêu.","Em tính đi nước ngoài, mà chưa biết nước nào.","Em có hai công việc, mà vẫn thiếu tiền.","Em tới đây lần thứ ba rồi thầy."],
+   khuon:["Người phỏng vấn: Năm năm nữa anh thấy mình ở đâu?","Người phỏng vấn: Vì sao chúng tôi nên chọn anh?","Người phỏng vấn: Anh chịu được áp lực không?","Người phỏng vấn: Mức lương mong muốn của anh là bao nhiêu?","Người phỏng vấn: Vì sao anh nghỉ chỗ cũ?","Người phỏng vấn: Anh có câu hỏi nào cho chúng tôi không?","Người phỏng vấn: Anh mô tả bản thân bằng ba từ đi.","Người phỏng vấn: Anh có sẵn sàng làm thêm giờ không?","Người phỏng vấn: Điểm mạnh của anh là gì?","Người phỏng vấn: Anh biết gì về công ty chúng tôi?","Họ hàng ngày Tết: Năm nay lương bao nhiêu rồi con?","Họ hàng ngày Tết: Chừng nào mua nhà?","Họ hàng ngày Tết: Sao dạo này mập vậy?","Họ hàng ngày Tết: Làm phim thì sống bằng gì con?","Họ hàng ngày Tết: Có người yêu chưa?","Họ hàng ngày Tết: Bằng tuổi con, người ta hai đứa con rồi đó.","Họ hàng ngày Tết: Chừng nào cho cô chú ăn cưới?","Họ hàng ngày Tết: Sao không xin vô nhà nước cho ổn định?","Họ hàng ngày Tết: Tết này thưởng mấy tháng?","Họ hàng ngày Tết: Con cô Ba mua xe hơi rồi, con thì sao?","Nhân viên bảo hiểm: Anh đã nghĩ tới tương lai của gia đình chưa?","Nhân viên bảo hiểm: Nếu mai có chuyện gì thì ai lo cho người thân của anh?","Nhân viên bảo hiểm: Anh có biết mỗi ngày chỉ cần bằng một ly cà phê không?","Nhân viên bảo hiểm: Anh cho em xin năm phút thôi được không?","Nhân viên bảo hiểm: Sức khỏe là vàng, anh đồng ý không?","Nhân viên bảo hiểm: Anh có kế hoạch tài chính nào chưa?","Nhân viên bảo hiểm: Anh thấy mình còn làm việc được bao nhiêu năm nữa?","Phóng viên: Cảm xúc của anh lúc này thế nào?","Phóng viên: Anh có gì muốn gửi tới khán giả không?","Phóng viên: Hình mẫu lý tưởng của anh là gì?","Phóng viên: Bí quyết thành công của anh là gì?","Phóng viên: Anh nghĩ sao về tin đồn gần đây?","Phóng viên: Dự án sắp tới của anh có gì đặc biệt?","Phóng viên: Nếu không làm phim thì anh làm gì?","Phóng viên: Kỷ niệm đáng nhớ nhất trên phim trường là gì?","Phóng viên: Anh có áp lực khi bị so sánh không?","Nhân viên bán hàng: Anh cần em tư vấn gì không ạ?","Nhân viên bán hàng: Anh dùng thử một lần là mê liền.","Nhân viên bán hàng: Mẫu này đang bán chạy nhất đó anh.","Thợ hớt tóc: Cắt kiểu gì đây anh?","Lễ tân: Anh có hẹn trước không ạ?","Bạn cũ: Dạo này làm ăn sao rồi?","Bạn cũ: Hôm nào cà phê nha.","Chủ nhà: Em ở đây có thấy thoải mái không?","Tổng đài viên: Anh vui lòng cho biết vấn đề anh đang gặp là gì?"],
+   quen:["một người bán hàng anh gặp gần đây","một người trong nhà","một người anh gặp hôm nay","một người lái xe anh đi cùng gần đây","một người anh mới gặp lần đầu tuần này","một người tới trễ mà anh biết","một người ăn cùng bàn với anh gần đây","một người anh nhắn tin nhiều","một người lớn tuổi anh gặp tuần này","một người làm chung đoàn phim với anh","người phục vụ ở quán anh ghé gần nhất","một người hàng xóm","một người anh thấy ngoài đường hôm nay","một người bạn chơi game chung","một người từng làm sếp của anh","một người anh thấy trong thang máy","một người bảo vệ anh quen mặt","một đứa nhỏ anh gặp gần đây","một người nổi tiếng anh từng gặp ngoài đời","người giao hàng gần nhất tới chỗ anh","một người anh thấy ở phòng tập hoặc công viên","một người bạn học cũ","một người anh từng quay phim chung","một người bán đồ ăn mà anh là khách quen","một người thợ từng sửa đồ cho anh","người ngồi cạnh anh trong chuyến xe hoặc chuyến bay gần nhất","một người anh nể","một người làm anh bực gần đây","một người mới vào nghề mà anh gặp","một người anh gặp ở đám cưới gần nhất","Tú","Thảo"],
+   yc:["một việc họ làm đi làm lại","một chỗ họ nói một đằng làm một nẻo","ba hành vi anh thấy tận mắt","một chi tiết nhỏ trên người họ","tay họ làm gì khi chờ","việc đầu tiên họ làm khi vừa tới","cách họ cầm điện thoại","họ làm gì khi bị hỏi một câu khó","cách họ chào và cách họ ra về","họ làm gì khi tưởng không ai nhìn"],
+   la1:["một chú khoảng năm mươi","một bạn nữ chừng hai mươi lăm","một anh trạc ba mươi","một cô ngoài bốn mươi","một cậu sinh viên","một bà cụ","một anh mặc đồng phục công ty","một chị bế con nhỏ","một ông mặc đồ thể thao","một bạn nam tóc nhuộm vàng","một chị mặc đồ công sở","một chú tài xế"],
+   la2:["tay cầm hai cái điện thoại","đeo ba lô phía trước ngực","xách túi ni lông đựng hộp cơm","cầm ly cà phê uống dở","kẹp cặp hồ sơ dưới nách","đeo tai nghe một bên","ôm bó hoa còn nguyên giá tiền","cầm chùm chìa khóa xoay xoay","mang giày da đánh bóng","đeo đồng hồ to bản","đội nón lưỡi trai kéo thấp","cầm quạt giấy quảng cáo"],
+   la3:["cứ hai phút nhìn ra cửa một lần","gọi món xong đổi lại hai lần","nói chuyện điện thoại rất nhỏ","cười với màn hình điện thoại","đếm lại tiền trong ví","lau ghế trước khi ngồi","đứng dù còn ghế trống","gõ ngón tay lên bàn theo nhịp","chụp hình tấm bảng giá","xin thêm đá ba lần","ghi gì đó vào lòng bàn tay","ngồi im không đụng tới điện thoại"],
+   la4:["giày rất sạch mà gấu quần dính bùn","áo ủi thẳng mà cổ áo sờn","móng tay sơn mới mà tróc đúng một ngón","tóc chải kỹ mà quên gỡ mác áo","đeo nhẫn cưới ở tay phải","nói giọng miền Tây mà gọi cà phê kiểu Hà Nội","túi xách đắt tiền mà quai quấn băng keo","mặt tỉnh bơ mà chân rung liên tục","ăn mặc sang mà đi xe đạp","trông còn trẻ mà chống gậy","tay đeo vòng gỗ trầm, cổ đeo tai nghe chụp to","mang dép tổ ong với quần tây"],
+   nen:["cách Tú trả tiền khi đi ăn chung","thói quen xài điện thoại của một người quen","cách mẹ anh gọi điện","cách một người bạn xin lỗi","cách Thảo nhận lỗi","cách một ông chủ quán tính tiền","cách một người quen đăng hình lên mạng","cách một người bạn tới trễ","cách một người trong đoàn phim ăn cơm hộp","cách một người quen từ chối lời mời","cách một người bạn mượn tiền","cách một shipper gọi điện","cách một người lớn trong nhà khen anh","cách một người quen kể chuyện mình bận","cách một người bạn chọn quán"],
+   chu:["Tú","Thảo","Mẹ anh","Ông chủ nhà","Một bạn diễn","Anh shipper","Nhà tài trợ","Thằng bạn thân","Bà hàng xóm","Anh quay phim"],
+   viec:["mới mua xe","nói sẽ tăng lương","rủ anh đi ăn mừng","khen anh dạo này ốm","hẹn bảy giờ có mặt","nhờ anh giữ giùm con mèo","mới đi coi bói về","đăng hình tập gym","nói chuyện này dễ ợt","bảo cứ tự nhiên như ở nhà","mới học xong khóa làm giàu","hứa mai trả tiền","nói chỉ ghé năm phút","tặng anh một cuốn sách dạy tiết kiệm","bảo anh cứ nói thật đi","mới bỏ nhậu","xin số điện thoại của anh","nói kịch bản rất hay","bảo để đó em lo","mới nuôi chó","khoe vừa dậy lúc năm giờ sáng","mời anh ly cà phê","nói đang ăn kiêng","gửi anh một tin nhắn dài","bảo anh trông trẻ hơn tuổi"],
+   tu1:["nhận quảng cáo cho một hãng nhang","hứa với khách là giao clip tối nay","mua lại cái tủ thờ cũ về làm đạo cụ","thuê căn nhà hoang để quay","đổi mật khẩu wifi công ty","bán cái ghế anh hay ngồi","mời thầy cúng về khai trương phòng thu","đăng ký cho công ty đi thi gameshow","cắt tiền điện tháng này","nhận nuôi ba con mèo hoang","ký hợp đồng quay ở nghĩa trang","cho thuê cái phòng anh đang ngủ","mua máy pha cà phê bằng tiền thưởng của anh","mở livestream bán bùa bình an","tuyển thêm một bạn thực tập ngủ lại công ty","nói với khách là anh từng gặp ma","đặt lịch quay lúc ba giờ sáng","đổi tên kênh mà chưa hỏi ai"],
+   tu2:["ngủ ngoài hành lang tuần này","đóng vai con ma trong clip","đi trước dò đường","trả lời khách giùm em","ký tên chịu trách nhiệm","nhịn chơi game ba ngày","dọn kho trước sáng mai","làm thầy cúng đỡ một bữa","ứng tiền trước","khiêng nó lên lầu ba","giải thích với chủ nhà","thử trước coi có sao không","viết kịch bản trong tối nay","canh đêm giùm em","nói với Thảo giùm em","cười lên cho khách tin"],
+   tu0:["Tú: Anh Tí, sao tiền điện tháng này gấp đôi mà anh vẫn ngủ ở công ty?","Tú: Anh Tí, khách hỏi kênh mình có ma thật không, em trả lời sao đây?","Tú: Em tính đổi tên công ty cho hợp phong thủy, anh thấy tên gì hay?","Tú: Anh Tí, tháng này anh chơi game bao nhiêu tiếng mà mắt thâm vậy?","Tú: Anh Tí, nhà cung cấp hỏi ai là người quyết định ở đây, em chỉ anh rồi.","Tú: Em vừa đăng clip mà quên che mặt anh, giờ gỡ còn kịp không?","Tú: Anh Tí, em hỏi thiệt, anh ở đây là nhân viên hay là đồ đạc?","Tú: Em mới coi lại sổ, anh nợ công ty hai trăm ly cà phê.","Tú: Anh Tí, tối qua camera quay được anh nói chuyện với cái tủ lạnh.","Tú: Em định cho anh lên chức, chức giữ chìa khóa.","Tú: Anh Tí, khách đòi gặp người lớn tuổi nhất công ty, anh ra đi.","Tú: Em mới hứa với nhà tài trợ là anh biết múa lân.","Tú: Anh Tí, sao tủ đồ ăn vặt của công ty chỉ còn vỏ?","Tú: Em tính quay clip thử thách ngủ một đêm với ma, anh rảnh tối nay hả?","Tú: Anh Tí, em nghĩ kỹ rồi, lỗi này là của anh, anh nghĩ lý do giùm em.","Tú: Kênh mình tụt lượt xem, em nghi tại tướng anh."],
+   th1:["gửi nhầm file cho khách","bỏ muối vô cà phê của anh","đặt nhầm ba chục ly trà sữa","quên tắt máy lạnh ba ngày lễ","hứa với khách là anh biết xem tướng","xóa nhầm thư mục clip tuần này","khóa cửa mà để chìa khóa bên trong","trả lời tin nhắn khách bằng tài khoản cá nhân","làm rớt cái chân máy quay","gọi sếp bằng tên ở nhà của sếp","chuyển khoản dư một số không","ngủ quên trong phòng dựng","cho mèo ăn hộp cơm của anh","nói với Tú là anh đồng ý rồi","in kịch bản thiếu trang cuối","đăng nhầm clip nháp lên kênh"],
+   th2:["chắc em nghỉ việc luôn quá.","anh nói giùm em một tiếng được không?","giờ em trốn ở đâu thì hợp lý?","em viết đơn xin lỗi mấy trang thì đủ?","chắc tại năm nay em xui.","anh đừng nhìn em vậy mà.","em có nên tự thú trước không?","anh nhận là anh làm giùm em nha.","em tính coi như chưa có gì xảy ra.","chuyện này có bị trừ lương không anh?","em nghĩ cái công ty này có vong theo em.","anh giận thì giận nhỏ nhỏ thôi nha."],
+   th0:["Thảo: Anh Hà, máy in nó in ra toàn trang trắng, chắc nó giận em.","Thảo: Anh Hà, em nghĩ cái ghế của anh có ai ngồi sẵn rồi đó.","Thảo: Anh Hà, bảo vệ dưới nhà hỏi sao anh không bao giờ về.","Thảo: Anh Hà ơi, em coi tử vi, tuần này em không nên làm việc.","Thảo: Anh Hà, em pha mì cho anh mà hết nước sôi, em pha nước lạnh đỡ nha.","Thảo: Anh Hà, em nghe trên lầu có tiếng bước chân, mà công ty mình đâu có lầu.","Thảo: Anh Hà, em xin lỗi trước, lát nữa anh sẽ biết vì chuyện gì.","Thảo: Anh Hà, khách khen clip hay, em sợ quá, chắc khách nhầm kênh.","Thảo: Anh Hà, em đặt đồng hồ báo thức cho anh rồi, mà em đặt lộn sang ba giờ sáng.","Thảo: Anh Hà, con mèo nó nằm trên bàn phím của anh, em không dám đuổi.","Thảo: Anh Hà, em mới học được cách nói không, mà em chưa dám xài.","Thảo: Anh Hà ơi, em tính xin tăng lương, anh xin trước cho em coi thử.","Thảo: Anh Hà, em lỡ kể với mẹ em là anh ngủ ở công ty.","Thảo: Anh Hà, em không biết cái nút này để làm gì, nên em bấm rồi."],
+   kh1:["con mới mua nhà mà đêm nào cũng nghe tiếng gõ cửa","con mèo nhà con cứ nhìn chằm chằm vô góc tường","con nằm mơ thấy sếp ba đêm liền","người yêu con nói cần không gian riêng","con đi phỏng vấn lần nào cũng không ai gọi lại","con mới nghỉ việc hôm qua","mẹ con ép con lấy chồng trong năm nay","con mở quán ba tháng mà chưa có khách quen","con cứ để dành được tiền là có chuyện phải xài","bạn thân con mượn tiền rồi chặn số","con tuổi dần mà lấy chồng tuổi thân","con mới xăm hình xong thì bị cho nghỉ","nhà con treo gương ngay cửa","con xin xăm trúng quẻ xấu ba lần liền","sếp con mới kết bạn với con trên mạng","con dọn tới đâu là hàng xóm sửa nhà tới đó"],
+   kh2:["vậy là điềm gì hả thầy?","con nên làm gì trước thầy?","năm nay con có đổi đời được không?","thầy coi giùm con có ai theo không?","có cần cúng gì không thầy?","thầy nói thật đi, con chịu được.","vậy lỗi tại con hay tại số hả thầy?","bao giờ thì hết hả thầy?","con có nên tin không thầy?","thầy lấy bao nhiêu thì giải được?","thầy coi tay con có đường nào thoát không?","thầy có gặp ca nào giống con chưa?"],
+   toi:["có lỗi","vô tội","xứng đáng được tăng lương","đang bị đối xử bất công","là thành viên quan trọng nhất của công ty","nên được nghỉ hưu sớm","có quyền im lặng","thông minh hơn chủ của nó","là nạn nhân của xã hội","đáng được đứng tên sổ đỏ","không hề lười","cần được xin lỗi công khai"],
+   blnguoi:["Thảo","Tú","một bác bảo vệ","một anh shipper","mẹ anh","một bạn thực tập","ông chủ quán","một đứa nhỏ"],
+   bl:["pha mì gói","tìm chìa khóa xe","dắt xe ra khỏi bãi","gấp áo mưa","chọn món trên ứng dụng","đập con muỗi","cắm sạc điện thoại trong bóng tối","xếp hàng mua trà sữa","mở gói bánh snack","chụp hình tự sướng","đuổi con gián","lau cái bàn","tìm chỗ gửi xe","bấm thang máy","trả giá ngoài chợ","bóc trứng luộc","giăng cái mùng","thay bình nước","quét nhà","gọi điện cho tổng đài","đổ xăng","băng qua đường","tắt đồng hồ báo thức","nhặt đồng xu","mở hộp hàng mới về"],
+   nganh:["khoa học xếp dép","kinh tế học vỉa hè","tâm lý học người đứng chờ thang máy","ngôn ngữ học tiếng còi xe","khảo cổ học tủ lạnh","triết học ly trà đá","xã hội học nhóm chat gia đình","kỹ thuật ngủ trưa văn phòng","lịch sử cái quạt giấy","hải dương học hồ cá cảnh","luật học bàn nhậu","y học cảm nắng","địa lý học hẻm Sài Gòn","thiên văn học đèn đường","nghệ thuật xin về sớm","khí tượng học tâm trạng của sếp","sinh học con gián bay","toán học chia tiền ăn chung","quản trị học tủ đồ ăn vặt","nhân chủng học người chờ đèn đỏ"],
+   cauhoi:["Phát hiện lớn nhất của ngành trong năm nay là gì, thưa giáo sư?","Vì sao sinh viên ngành này khó xin việc, thưa giáo sư?","Giáo sư mất bao nhiêu năm để lên đầu ngành?","Sai lầm người ngoài ngành mắc nhiều nhất là gì?","Ngành này có trường phái nào đối nghịch không?","Thí nghiệm nổi tiếng nhất của giáo sư là gì?","Vì sao nhà nước nên cấp tiền cho ngành này?","Giáo sư khuyên người mới bắt đầu từ đâu?","Công trình nào của giáo sư từng bị phản đối?","Mười năm nữa ngành này sẽ ra sao?"],
+   tucam:["cà phê, cấm ba từ: uống, đắng, sáng","Sài Gòn, cấm ba từ: xe, nóng, đông","đám cưới, cấm ba từ: cô dâu, chú rể, tiệc","Tết, cấm ba từ: lì xì, bánh, năm mới","bóng đá, cấm ba từ: bóng, sân, ghi bàn","điện thoại, cấm ba từ: gọi, màn hình, pin","mưa, cấm ba từ: ướt, nước, áo mưa","phở, cấm ba từ: bò, nước lèo, tô","con mèo, cấm ba từ: lông, kêu, chuột","đi làm, cấm ba từ: sếp, lương, họp","trà sữa, cấm ba từ: trân châu, ngọt, ly","kẹt xe, cấm ba từ: đường, đèn đỏ, xe máy","chơi game, cấm ba từ: thắng, thua, màn","đi biển, cấm ba từ: sóng, cát, tắm","phòng gym, cấm ba từ: tạ, cơ, mồ hôi","làm phim, cấm ba từ: máy quay, diễn viên, cảnh","giấc ngủ, cấm ba từ: giường, mơ, gối","tiền, cấm ba từ: mua, giàu, ví","coi bói, cấm ba từ: thầy, số, tương lai","mạng xã hội, cấm ba từ: đăng, thích, bình luận","đi chợ, cấm ba từ: mua, rau, trả giá","trường học, cấm ba từ: thầy cô, bài, điểm","bàn nhậu, cấm ba từ: bia, mồi, say","tình yêu, cấm ba từ: thương, tim, nhớ","ma, cấm ba từ: sợ, tối, hồn"],
+   doigiong:["Hôm nay trời đẹp.","Mời mọi người ăn cơm.","Xe anh tới rồi.","Em về trước nha.","Quán hết bàn rồi.","Mai nhớ dậy sớm.","Cho em xin cái hóa đơn.","Anh quên tắt đèn kìa.","Máy lạnh hơi lạnh.","Tháng này cúp nước hai ngày.","Con mèo trèo lên bàn rồi.","Em gửi file rồi đó.","Bữa nay ai trả tiền?","Thang máy hư rồi.","Chúc anh ngủ ngon.","Ở đây cấm hút thuốc.","Anh ký vào đây giúp em.","Hết giờ nghỉ trưa rồi.","Đường này cấm quẹo trái.","Món này hơi mặn.","Em sắp tới nơi rồi.","Nhớ mang theo áo mưa.","Wifi vừa đổi mật khẩu.","Ai để quên chìa khóa nè.","Bánh mì hết pa tê rồi.","Cuối tháng mới có lương.","Điện thoại anh đang reo.","Cửa này kéo chứ không đẩy.","Em đi trễ mười phút.","Kịch bản đổi cái kết rồi."],
+   thua:["Tú: Anh Tí ở công ty em ba năm rồi, tiền nhà tính bằng lời cảm ơn hả?","Thảo: Anh Hà, anh lý sự hay vậy sao chưa ai trả lương cho cái miệng anh?","Tú: Anh chơi game giỏi vậy, ngoài đời anh lên được cấp mấy rồi?","Khách: Thầy coi cho người ta giàu, sao thầy còn ở nhờ?","Thảo: Anh Hà, cái gối ở công ty lõm thành hình mặt anh luôn rồi đó.","Tú: Em tính tiền điện theo đầu người, mà anh thì em tính là một người rưỡi.","Khách: Thầy nói trúng ghê, mà sao thầy không tự coi cho thầy?","Thảo: Anh Hà ơi, shipper hỏi anh có phải bảo vệ ở đây không.","Tú: Anh Tí, kịch bản anh viết hay lắm, nhất là đoạn em sửa.","Thảo: Anh Hà cãi thắng em hoài mà em thấy anh đâu có được gì.","Tú: Nhân vật trong game của anh có nhà, còn anh thì chưa.","Khách: Thầy ơi, thầy đoán tuổi con trật mười năm.","Thảo: Anh Hà, mẹ em hỏi anh làm nghề gì, em nghĩ hoài chưa ra.","Tú: Anh Tí thức khuya vậy là làm việc, hay là chờ em về để mở máy lạnh?","Khách: Thầy coi bói mà cái đồng hồ trên tường của thầy chết hai tháng rồi.","Thảo: Anh Hà, em đếm rồi, tuần này anh nói chữ thật ra bốn chục lần.","Tú: Công ty mình có hai tài sản cố định, cái tủ lạnh và anh.","Khách: Thầy nói chuyện hay ghê, chắc tại thầy rảnh.","Thảo: Anh Hà, áo anh mặc hôm nay giống hôm qua, với hôm kia.","Tú: Anh Tí, em hỏi ý kiến anh cho vui thôi chứ em quyết rồi.","Khách: Bạn con nói thầy coi không trúng, mà rẻ.","Thảo: Anh Hà, wifi công ty giờ tên là nhà anh Hà luôn rồi.","Tú: Anh lên cấp trong game nhanh hơn lên chức ngoài đời đó anh Tí.","Khách: Thầy ơi, sao bàn thầy nhiều vỏ mì gói vậy?","Thảo: Anh Hà, em thấy anh thắng lý mà thua tiền hoài."],
+   dich:["Em không sao.","Để em coi lại.","Hôm nào cà phê nha.","Anh cứ tự nhiên.","Cũng được.","Em nói vậy thôi.","Không có gì đâu.","Để mai tính.","Anh thấy sao cũng được.","Em bận chút.","Ý kiến hay đó.","Em sẽ cố gắng.","Tôi sẽ cân nhắc.","Dạ em biết rồi.","Thôi kệ đi.","Em ăn rồi.","Gần tới rồi.","Năm phút nữa.","Anh cứ về trước đi.","Không phải tại anh.","Em đâu có giận.","Vui ghê.","Cái này cũng thú vị.","Để em hỏi lại sếp.","Giá này là giá bạn bè rồi.","Em không có ý gì đâu.","Lần sau nha.","Mình cần nói chuyện.","Anh ngủ đi.","Sao cũng được mà.","Tôi nói thật nha.","Chuyện nhỏ.","Em tin anh mà.","Tùy anh.","Em ổn."]
+  };
+  let bag={};try{bag=JSON.parse(g("lt_bag")||"{}");}catch(e){}
+  function pick(k){const arr=R[k];let q=bag[k];
+    if(!Array.isArray(q)||!q.length){q=arr.map((_,i)=>i);for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=q[i];q[i]=q[j];q[j]=t;}}
+    const i=q.pop();bag[k]=q;st("lt_bag",JSON.stringify(bag));return arr[i%arr.length];}
+  const cap=t=>t.charAt(0).toUpperCase()+t.slice(1), cut=t=>t.replace(/[.?!]$/,"");
+  let memUsed=0;
+  function baihoc(bai,n){
+    if(bai===0)return "Nhận xét: "+cap(pick("nguoi"))+" "+pick("tinh")+"."+(n?"":" Đổi thành một hành vi anh đã thấy tận mắt ở một người thật.");
+    if(bai===1)return "Câu người ta tự nói về mình: "+pick("tunoi")+(n?"":" Kể một người thật từng nói vậy, và một việc họ làm trái lại.");
+    if(bai===2)return "Chi tiết: "+pick("chitiet")+"."+(n?"":" Nói hai cách hiểu khác nhau về người đó, rồi nói cách anh kiểm.");
+    if(bai===3)return "Khách: "+(n%2?pick("khach2"):"Dạ em tên "+pick("ten")+", em "+pick("nghe")+".")+(n?"":" ");
+    if(bai===4)return pick("khuon");
+    return baihoc(Math.floor(Math.random()*5),0);}
+  function tro(name){
+    if(name==="Luật sư của đồ vật")return "Bào chữa trong một phút: "+pick("vat")+" "+pick("toi")+".";
+    if(name==="Bình luận viên")return "Tường thuật như trận chung kết: "+pick("blnguoi")+" "+pick("bl")+".";
+    if(name==="Chuyên gia giả")return "Anh là giáo sư đầu ngành "+pick("nganh")+". "+pick("cauhoi");
+    if(name==="Từ cấm")return "Nói một phút về "+pick("tucam")+".";
+    if(name==="Ba chữ một chuyện")return "Ba chữ: "+pick("vat")+", "+pick("vat")+", "+pick("vat")+".";
+    if(name==="Đổi giọng")return "Câu cần đổi giọng: "+pick("doigiong");
+    if(name==="Thua cho đẹp")return pick("thua");
+    if(name==="Dịch ý thật")return "Dịch ý thật của câu: "+pick("dich");
+    return "Kể liền ba hành vi của "+pick("quen")+".";}
+  function make(seg,c){const n=c.n||0;
+    if(seg==="khoidong"){const k=n%24;
+      if(k<12)return (n&&k===0?"Quay lại trò A tới C. ":"")+cap(pick("vat"))+".";
+      return (k===12?"Đổi trò, Ăn theo: đáp một câu dùng lại đúng một chữ của câu tôi nói, và xoay nghĩa chữ đó. Câu của tôi: ":"")+pick("an");}
+    if(seg==="baihoc")return baihoc(c.bai,n);
+    if(seg==="mat"){if(n%2===0)return "Tả "+pick("quen")+": "+pick("yc")+".";
+      return "Người lạ: "+pick("la1")+", "+pick("la2")+", "+pick("la3")+", "+pick("la4")+". Đọc vị ba tầng"+(n>1?".":": một câu ai nghe cũng thấy đúng, một câu ôm hai phía, rồi chốt bằng một chi tiết trong lời tả.");}
+    if(seg==="luoi"){const k=n%3,m=c.mem||[];
+      if(k===0){if(memUsed<m.length)return "Lúc nãy anh tả: "+cut(String(m[memUsed++]).slice(0,160))+". Nén lại thành một câu không quá mười tiếng.";return "Nén "+pick("nen")+" thành một câu không quá mười tiếng.";}
+      if(k===1)return "Tả "+pick("quen")+" bằng ba so sánh, cái thứ ba lệch hẳn.";
+      return "Câu mồi: "+pick("chu")+" "+pick("viec")+". Nêu một điều người nghe tự hiểu, rồi bẻ nó.";}
+    if(seg==="lo"){const p=Math.floor(n/6)%3,hand=n%3===2;
+      if(p===0)return hand?pick("tu0"):"Tú: Anh Tí, em mới "+pick("tu1")+", anh "+pick("tu2")+" nha.";
+      if(p===1)return hand?pick("th0"):"Thảo: Anh Hà ơi, em lỡ "+pick("th1")+", "+pick("th2");
+      return "Khách: Thầy ơi, "+pick("kh1")+", "+pick("kh2");}
+    if(seg==="tro")return tro(c.tro);
+    return "Kể liền ba hành vi của "+pick("quen")+".";}
+  function bank(seg,code,c){c=c||{};if(!c.n&&seg==="luoi")memUsed=0;
+    const t=make(seg,c);let nx="";
+    if(!offlineSaid){offlineSaid=true;nx="Chưa gọi được Claude. Tôi chuyển sang bộ đề có sẵn, anh cứ tập tiếp.";}
+    const m=t.match(/^([^:]{2,22}): (.*)$/), who=m&&/^(Tú|Thảo|Khách|Người phỏng vấn|Họ hàng ngày Tết|Nhân viên bảo hiểm|Phóng viên|Nhân viên bán hàng|Thợ hớt tóc|Lễ tân|Bạn cũ|Chủ nhà|Tổng đài viên)$/.test(m[1])?m[1]:"";
+    return{nhan_xet:nx,chi_tiet:nx?String(code||""):"",nguoi_noi:who||"Huấn luyện",tiep:who?m[2].trim():t,ghi_nho:""};}
+
   function saveSession(rec){let a=[];try{a=JSON.parse(g("lt_sessions")||"[]");}catch(e){}a.push(rec);st("lt_sessions",JSON.stringify(a.slice(-60)));}
   function exportLog(){return g("lt_sessions")||"[]";}
   window.claude={use:async n=>n==="sample"?claudeCall:n==="dictation"?makeDict():null};
@@ -297,14 +381,14 @@ const LESSONS = [
   drill:"Đóng vai người hỏi câu khuôn mẫu: lần lượt là người phỏng vấn tuyển dụng, họ hàng ngày Tết, nhân viên bán bảo hiểm, phóng viên giải trí. Mỗi lượt hỏi MỘT câu khuôn. Khi Hà đáp, phản ứng đúng vai (chống chế 'đây là câu hỏi tiêu chuẩn', hoặc bị hỏi ngược thì trả lời lúng túng thật). Chấm: Hà có đáp nghĩa đen trước không; có hỏi ngược không; có tỏ ra khôn quá không."}
 ];
 const GAMES = [
- ["Luật sư của đồ vật","Nêu một điều vô lý cần bào chữa (ví dụ: cái ghế này có lỗi). Hà bào chữa khoảng 60 giây, nghiêm túc tuyệt đối. Sau đó phản biện một câu để Hà đáp tiếp."],
- ["Bình luận viên","Tả một việc tầm thường (ví dụ: Thảo pha mì). Hà tường thuật như trận chung kết hoặc một trận raid World of Warcraft."],
- ["Chuyên gia giả","Bịa một ngành học không có thật. Hà là giáo sư đầu ngành. Hỏi từng câu một, Hà không được ngập ngừng."],
- ["Từ cấm","Cho một chủ đề và ba từ cấm rất hay dùng trong chủ đề đó. Hà nói về chủ đề mà không được dùng ba từ ấy. Bắt lỗi nếu phạm."],
- ["Ba chữ một chuyện","Cho ba chữ không liên quan. Hà kể một chuyện ngắn có đủ ba chữ, chữ thứ ba nằm ở câu chốt."],
- ["Đổi giọng","Cho một câu bình thường. Hà nói lại câu đó theo ba người: thầy bói, MC đám cưới, shipper đang trễ đơn."],
- ["Thua cho đẹp","Chọc Hà một câu rất trúng (về chuyện ở ké công ty, mê game, lý sự). Hà phải nhận đòn và tự giễu thêm một nấc. Chấm xem có cay cú không."],
- ["Dịch ý thật","Đưa một câu ngắn người ta hay nói (ví dụ: tùy anh). Hà dịch ra ý thật, dài, lịch sự và chi tiết quá mức."]
+ ["Luật sư của đồ vật","Nêu một điều vô lý cần bào chữa (ví dụ: cái ghế này có lỗi). Hà bào chữa khoảng 60 giây, nghiêm túc tuyệt đối. Sau đó phản biện một câu để Hà đáp tiếp.","Tôi nêu một điều vô lý, anh bào chữa chừng một phút, nghiêm túc tuyệt đối."],
+ ["Bình luận viên","Tả một việc tầm thường (ví dụ: Thảo pha mì). Hà tường thuật như trận chung kết hoặc một trận raid World of Warcraft.","Tôi tả một việc tầm thường, anh tường thuật như trận chung kết."],
+ ["Chuyên gia giả","Bịa một ngành học không có thật. Hà là giáo sư đầu ngành. Hỏi từng câu một, Hà không được ngập ngừng.","Anh là giáo sư đầu ngành của một ngành bịa. Tôi hỏi, anh đáp không ngập ngừng."],
+ ["Từ cấm","Cho một chủ đề và ba từ cấm rất hay dùng trong chủ đề đó. Hà nói về chủ đề mà không được dùng ba từ ấy. Bắt lỗi nếu phạm.","Tôi cho chủ đề và ba từ cấm. Anh nói về chủ đề mà không dùng ba từ đó."],
+ ["Ba chữ một chuyện","Cho ba chữ không liên quan. Hà kể một chuyện ngắn có đủ ba chữ, chữ thứ ba nằm ở câu chốt.","Tôi cho ba chữ. Anh kể một chuyện ngắn có đủ ba chữ, chữ thứ ba nằm ở câu chốt."],
+ ["Đổi giọng","Cho một câu bình thường. Hà nói lại câu đó theo ba người: thầy bói, MC đám cưới, shipper đang trễ đơn.","Tôi cho một câu. Anh nói lại theo ba người: thầy bói, MC đám cưới, shipper trễ đơn."],
+ ["Thua cho đẹp","Chọc Hà một câu rất trúng (về chuyện ở ké công ty, mê game, lý sự). Hà phải nhận đòn và tự giễu thêm một nấc. Chấm xem có cay cú không.","Tôi chọc anh một câu rất trúng. Anh nhận đòn, rồi tự giễu thêm một nấc."],
+ ["Dịch ý thật","Đưa một câu ngắn người ta hay nói (ví dụ: tùy anh). Hà dịch ra ý thật, dài, lịch sự và chi tiết quá mức.","Tôi đưa một câu người ta hay nói. Anh dịch ra ý thật, dài và lịch sự quá mức."]
 ];
 const SEGS = [
  {id:"khoidong",ten:"Khởi động",phut:10,mo:"Khởi động. Trò A tới C: tôi nói một chữ, chữ đó gợi cho anh chữ B, đừng nói B, để B gợi tiếp ra C rồi nói C. Trả lời thật nhanh.",
@@ -323,6 +407,10 @@ const SEGS = [
 ];
 const BOICANH = "Bạn là huấn luyện viên trong app tập hài 'Lò Hài' của anh Hà, một người làm phim ở Sài Gòn, đang đi bộ trên máy và chỉ nghe, nói. Anh tập kiểu hài 'hiểu người': quan sát đúng, nén gọn, chọc mà người bị chọc vẫn thấy được thương, pha chất châm biếm tự giễu và chất đọc vị tinh nghịch. Nhân vật của anh trong series là Hà: ở ké công ty của Tú, lý sự, mê game, hay làm 'thầy' coi bói giả mà đọc người rất trúng. Viết tiếng Việt chữ chuẩn, câu ngắn, để máy đọc to: không ký hiệu, không gạch đầu dòng, không ngoặc. Lời anh Hà do máy nghe chép lại nên có thể sai chữ, hãy đoán theo nghĩa. Trong lúc tập bạn KHÔNG nhận xét, không khen chê, không chấm điểm, không đưa câu mẫu, kể cả khi hướng dẫn chặng có nhắc tới chấm hay nhận xét: chỉ ra đề kế tiếp hoặc nói câu thoại kế tiếp, trong vai thì phản ứng như người thật.";
 
+const CHATLIEU=["quán cà phê sáng thứ hai","đám cưới ở quê","thang máy chung cư","phòng dựng phim lúc hai giờ sáng","chợ đêm","tiệm hớt tóc","bãi giữ xe","phòng chờ sân bay","quán nhậu vỉa hè","lớp yoga","tiệm thú cưng","buổi họp phụ huynh","đám giỗ","phòng khám nha khoa","xe khách chạy đêm","siêu thị cuối tuần","nhóm chat gia đình","buổi thử vai","buổi livestream bán hàng","phòng gym","quán net","tiệm cầm đồ","ngân hàng cuối tháng","nhà trọ sinh viên","lễ khai trương","tiệm photocopy","hồ bơi công cộng","trạm xăng","quán bún bò","buổi họp tổng kết","chuyến đi Đà Lạt","ngày chuyển nhà","buổi phỏng vấn xin việc","tiệc tất niên","rạp chiếu phim","tiệm sửa xe","phòng thu âm","xe buýt giờ tan tầm","tiệm trà sữa","sân cầu lông","khu chung cư cũ","hiệu sách","buổi họp lớp","phim trường ngoài trời","tiệm giặt ủi","quầy thuốc tây","lễ tốt nghiệp","buổi ra mắt nhà người yêu","chuyến xe ôm công nghệ","hàng chờ mua bánh mì"];
+function seeds(){const a=CHATLIEU[Math.floor(Math.random()*CHATLIEU.length)];let b=a;while(b===a)b=CHATLIEU[Math.floor(Math.random()*CHATLIEU.length)];return a+"; "+b;}
+let used=[];try{used=JSON.parse(localStorage.getItem("lt_used")||"[]");}catch(e){}
+function remember(t){t=String(t||"").slice(0,80);if(!t)return;used.push(t);used=used.slice(-160);try{localStorage.setItem("lt_used",JSON.stringify(used));}catch(e){}}
 /* ---------- Luật của bài: thứ duy nhất được dùng để soát ---------- */
 const LUAT={
  khoidong:"Ở trò Ăn theo, câu đáp phải dùng lại đúng một chữ của câu vừa nghe (phép thử che câu trước, bài học 14 trong kho Gét Gô). Trò A tới C không soát.",
@@ -340,7 +428,9 @@ const LUAT_TRO={"Từ cấm":"Không được dùng ba từ cấm đã nêu.","B
 function luatOf(s){if(s.id==="baihoc")return LUAT_BAI[state.baihoc]||"";if(s.id==="tro")return game?(LUAT_TRO[game[0]]||""):"";return LUAT[s.id]||"";}
 let reviews=[];
 async function review(s,g){
-  const L=luatOf(s), rows=log.filter(x=>x.seg===s.id&&x.u);if(!L||rows.length<3||!sample)return;
+  let L=luatOf(s), rows=log.filter(x=>x.seg===s.id&&x.u);
+  if(s.id==="tro"){const gm=Object.keys(LUAT_TRO).map(k=>[k,rows.filter(x=>x.gm===k).length]).sort((a,b)=>b[1]-a[1])[0];L=gm&&gm[1]?LUAT_TRO[gm[0]]:"";if(L)rows=rows.filter(x=>x.gm===gm[0]);}
+  if(!L||rows.length<3||!sample)return;
   show("Soát bài: "+s.ten,"");$("feedback").textContent="";$("mine").textContent="";busy=true;waiting=false;setStatus("Đang nghĩ","think");
   const list=rows.slice(-14).map((x,i)=>(i+1)+". ĐỀ: "+x.a+" | HÀ: "+x.u+" | số tiếng: "+x.n+(x.rt!=null?" | bắt đầu nói sau "+x.rt.toFixed(1)+" giây":"")).join("\n");
   let r;try{r=await ask("Bạn soát bài cuối chặng cho một người đang tập, theo cách đánh giá của Viola Spolin: không khen, không chê, không chấm điểm, không nói hay hay dở, không đưa câu mẫu. Việc duy nhất: đối chiếu từng câu đáp với LUẬT CỦA BÀI dưới đây. Điều gì không soi được trên chữ thì không nói tới. Lời của người tập do máy nghe chép lại nên có thể sai chữ.\n\nCHẶNG: "+s.ten+"\nLUẬT CỦA BÀI: "+L+"\n\nCÁC LƯỢT:\n"+list+"\n\nTrả về DUY NHẤT JSON: {\"dung\": số lượt đúng luật, \"tong\": số lượt soi được theo luật, \"lech\": [tối đa ba mục {\"cau\": \"trích nguyên văn câu của người tập\", \"vi_sao\": \"một câu ngắn, chỉ nêu điều thấy được trên chữ, lệch luật ở chỗ nào\"}], \"nhac\": \"một câu nhắc lại luật của bài, hoặc rỗng nếu không lượt nào lệch\"}");}catch(e){return;}
@@ -373,6 +463,7 @@ function renderHome(){
   $("homeSub").textContent="Buổi số "+state.buoi+". Mở lên, bấm một nút, rồi nghe và nói.";
   const L=lessonNow();
   $("homeLesson").textContent=L?L.ten:"Ôn chỗ còn hụt, do Claude chọn theo nhật ký";
+  const hl=$("homeLec");if(hl){hl.classList.toggle("hidden",!L);hl.open=false;$("homeLecText").textContent=L?L.giang.join("\n\n"):"";}
   $("homeNote").textContent=state.ghichu?("Ghi chú từ buổi trước: "+state.ghichu):"Chưa có ghi chú từ buổi trước.";
   buildSegs();const t=$("planTbl");t.textContent="";
   segs.forEach(s=>{const tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td");
@@ -447,7 +538,11 @@ $("stage").addEventListener("click",e=>{emptyRuns=0;if(e.target.id==="typed")ret
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.id!=="typed"&&!$("run").classList.contains("hidden")){e.preventDefault();if(listening)stopListening();else startListening();}});
 
 /* ---------- Gọi Claude ---------- */
-function parseJson(t){try{return JSON.parse(t);}catch(e){}const m=String(t).match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0]);}catch(e){}}return null;}
+function parseJson(t){t=String(t||"");try{return JSON.parse(t);}catch(e){}
+  const m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0]);}catch(e){}try{return JSON.parse(m[0].replace(/[\u0000-\u001f]+/g," "));}catch(e){}}
+  const f=k=>{const x=t.match(new RegExp('"'+k+'"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"'));return x?x[1].replace(/\\n/g," ").replace(/\\"/g,'"'):"";};
+  const tiep=f("tiep");if(tiep)return{tiep:tiep,nguoi_noi:f("nguoi_noi")||"Huấn luyện",ghi_nho:f("ghi_nho")};
+  return null;}
 async function ask(prompt){
   if(!sample)throw {code:"no_sample"};
   if(sample.json){try{const v=await sample.json(prompt,{cache:false});if(v&&typeof v==="object")return v;}catch(e){if(e&&e.code)throw e;}}
@@ -455,7 +550,7 @@ async function ask(prompt){
   throw {code:"Claude trả lời sai khuôn"};
 }
 function segInstruction(s){
-  if(s.id==="baihoc"){const L=lessonNow();return L?("BÀI HỌC: "+L.ten+". Nội dung đã giảng: "+L.giang.join(" ")+" CÁCH RA ĐỀ: "+L.drill)
+  if(s.id==="baihoc"){const L=lessonNow();return L?("BÀI HỌC: "+L.ten+". Nội dung bài: "+L.giang.join(" ")+" CÁCH RA ĐỀ: "+L.drill)
     :"Chọn kỹ thuật Hà còn hụt nhất theo ghi chú buổi trước ("+(state.ghichu||"chưa có")+") trong số: thấy hành vi, nói A làm B, chi tiết nhỏ, hỏi lặp bẻ hỏi tiếp, câu hỏi khuôn đáp thật. Ra đề luyện đúng kỹ thuật đó, mỗi lượt một đề.";}
   if(s.id==="tro")return "TRÒ: "+game[0]+". LUẬT: "+game[1];
   return s.hd;
@@ -465,21 +560,28 @@ function buildPrompt(s,answer,rt){
   return BOICANH+"\n\nCHẶNG: "+s.ten+".\nHƯỚNG DẪN CHẶNG: "+segInstruction(s)+
    "\n\nBỘ NHỚ BUỔI NÀY (quan sát của Hà về người thật): "+(memory.length?memory.slice(-6).join(" | "):"trống")+
    "\n\nDIỄN BIẾN GẦN NHẤT:\n"+(h||"(chưa có, đây là lượt mở đầu chặng)")+
-   (answer?("\n\nHÀ VỪA ĐÁP: "+answer+"\nSố tiếng trong câu đáp: "+answer.split(/\s+/).length+". Thời gian bắt đầu nói: "+(rt!=null?rt.toFixed(1)+" giây":"không đo được")+"."):"\n\nHà chưa nói gì. Hãy ra đề đầu tiên của chặng.")+
+   (answer?("\n\nHÀ VỪA ĐÁP: "+answer+"\nSố tiếng trong câu đáp: "+answer.split(/\s+/).length+". Thời gian bắt đầu nói: "+(rt!=null?rt.toFixed(1)+" giây":"không đo được")+"."):(hist.length?"\n\nHà vừa xin đổi đề. Ra một đề khác hẳn đề vừa rồi.":"\n\nHà chưa nói gì và chưa nghe giảng. Hãy ra đề đầu tiên, mở đầu bằng đúng một câu ngắn nói rõ Hà phải làm gì."))+
+   "\n\nĐây là lượt thứ "+(hist.length+1)+" của chặng. Mỗi lượt phải đổi chủ đề, kiểu người, tình huống; khi hướng dẫn chặng có nhiều kiểu đề thì xoay vòng các kiểu."+
+   "\nCHẤT LIỆU GỢI Ý CHO LƯỢT NÀY (lấy làm bối cảnh nếu hợp, không bắt buộc, đừng đọc lại nguyên văn): "+seeds()+
+   "\nCÁC ĐỀ ĐÃ RA GẦN ĐÂY, KỂ CẢ CÁC BUỔI TRƯỚC (tuyệt đối không ra lại, không ra đề na ná): "+(used.length?used.slice(-40).join(" | "):"chưa có")+
    "\n\nTrả về DUY NHẤT một đối tượng JSON, không chữ nào khác: {\"nguoi_noi\": \"Huấn luyện hoặc Tú hoặc Thảo hoặc Khách\", \"tiep\": \"đề hoặc câu thoại kế tiếp để Hà đáp, ngắn, không kèm nhận xét\", \"ghi_nho\": \"một quan sát đáng giữ của Hà về người thật, hoặc rỗng\"}";
 }
 async function turn(answer,rt){
-  const s=segs[si],g=gen;busy=true;waiting=false;setStatus("Đang nghĩ","think");
+  const s=segs[si],g=gen;busy=true;waiting=false;
+  if(answer&&hist.length&&hist[hist.length-1].u===undefined){hist[hist.length-1].u=answer;if(s.id==="tro")gameTurns++;
+    log.push({seg:s.id,gm:s.id==="tro"&&game?game[0]:undefined,rt:rt,u:String(answer).slice(0,200),a:String(hist[hist.length-1].a||"").slice(0,200),n:answer.split(/\s+/).length});
+    if(s.id==="mat")memory.push(String(answer).slice(0,200));}
+  if(s.id==="tro"&&answer&&gameTurns>=5&&!timeUp()){await setGame(false);if(g!==gen||finished)return;answer="";rt=null;}
+  setStatus("Đang nghĩ","think");
   let r;try{r=await ask(buildPrompt(s,answer,rt));}
-  catch(e){if(g!==gen)return;if(window.LT){r=LT.bank(s.id,(e&&e.code)||"lỗi");r.__bank=true;}else{busy=false;const c=(e&&e.code)||"lỗi";setStatus(c==="rate_limited"?"Claude đang bận. Chờ một phút rồi chạm để thử lại.":"Chưa gọi được Claude ("+c+"). Chạm Nhắc lại để thử lại.","err");pending={answer,rt};return;}}
+  catch(e){if(g!==gen)return;if(window.LT){r=LT.bank(s.id,(e&&e.code)||"lỗi",{n:hist.length,bai:lessonNow()?state.baihoc:-1,tro:game&&game[0],mem:memory});r.__bank=true;}else{busy=false;const c=(e&&e.code)||"lỗi";setStatus(c==="rate_limited"?"Claude đang bận. Chờ một phút rồi chạm để thử lại.":"Chưa gọi được Claude ("+c+"). Chạm Nhắc lại để thử lại.","err");pending={answer,rt};return;}}
   if(g!==gen)return;pending=null;
   const fb=(r&&r.__bank)?String(r.nhan_xet||"").trim():"", nx=String(r.tiep||"").trim(), who=String(r.nguoi_noi||"Huấn luyện");
-  if(answer){hist[hist.length-1].u=answer;log.push({seg:s.id,rt:rt,u:String(answer).slice(0,200),a:String(hist[hist.length-1].a||"").slice(0,200),n:answer.split(/\s+/).length});}
-  if(r.ghi_nho)memory.push(String(r.ghi_nho).slice(0,200));
-  hist.push({a:(who!=="Huấn luyện"?who+": ":"")+nx});
-  $("feedback").textContent=fb;$("mine").textContent=answer?("Anh: "+answer):"";
+  if(r.ghi_nho&&s.id!=="mat")memory.push(String(r.ghi_nho).slice(0,200));
+  hist.push({a:(who!=="Huấn luyện"?who+": ":"")+nx});remember(nx);
+  $("feedback").textContent=fb?(fb+(r.chi_tiet?" Chi tiết lỗi: "+r.chi_tiet:"")):"";$("mine").textContent=answer?("Anh: "+answer):"";
   setStatus("Đang đọc","think");
-  if(fb){show("Nhận xét","");await say([{text:fb,voice:"buttery"}]);if(g!==gen||finished)return;}
+  if(fb){show("Thông báo",fb);await say([{text:fb,voice:"buttery"}]);if(g!==gen||finished)return;}
   show(who,nx);
   await say([{text:nx,voice:voiceOf(who)}]);
   if(g!==gen||finished)return;
@@ -487,6 +589,9 @@ async function turn(answer,rt){
   readyForAnswer();
 }
 let pending=null, gen=0, emptyRuns=0;
+let gameTurns=0;
+async function setGame(first){game=GAMES[state.tro%GAMES.length];state.tro++;gameTurns=0;hist=[];
+  const t=(first?"Trò ứng tác: ":"Đổi trò: ")+game[0]+". "+(game[2]||"");show("Trò: "+game[0],t);setStatus("Đang đọc","think");await say([{text:t,voice:"buttery"}]);}
 function norm(t){return t.toLowerCase().replace(/[.,!?]/g,"").trim();}
 function submit(text){
   if(busy)return;clearTimeout(typedT);clearTimeout(silenceT);waiting=false;
@@ -494,12 +599,22 @@ function submit(text){
   if(short&&/^(bỏ qua|qua câu)/.test(n))return doSkip();
   if(short&&/^(nhắc lại|lặp lại|đọc lại)/.test(n))return doRepeat();
   if(short&&/^(qua chặng|chuyển chặng|chặng sau)/.test(n))return nextSeg();
+  if(short&&/^(nghe giảng|giảng bài|giảng lại)/.test(n)&&segs[si]&&segs[si].id==="baihoc"&&lessonNow())return lecture();
   if(short&&/^(tạm nghỉ|nghỉ chút)/.test(n))return togglePause();
   if(short&&/^(kết thúc buổi|dừng buổi)/.test(n))return finish();
   const rt=firstAt?Math.max(0,(firstAt-tStart)/1000):null;
   turn(text,rt);
 }
-function doSkip(){if(busy)return;hist.push({a:"(Hà xin bỏ qua đề vừa rồi, hãy ra đề khác)"});turn("",null);}
+async function quiet(){if(listening){listening=false;$("mine").classList.remove("live");try{await dict.stop();}catch(e){}}
+  gen++;stopSpeak();clearTimeout(typedT);clearTimeout(silenceT);pending=null;busy=true;waiting=false;}
+async function doSkip(){if(finished||si<0||paused)return;await quiet();
+  if(hist.length&&hist[hist.length-1].u===undefined)hist[hist.length-1].u="(Hà xin bỏ qua đề này)";turn("",null);}
+/* Bài giảng: chỉ đọc khi Hà bấm Nghe giảng hoặc nói "nghe giảng" */
+async function lecture(){const s=segs[si],L=lessonNow();if(!s||s.id!=="baihoc"||!L||finished||paused)return;await quiet();const g=gen;
+  show("Bài giảng: "+L.ten,L.giang.join("\n\n"),true);setStatus("Đang giảng bài. Chạm Bỏ qua câu này để vào làm ngay.","think");
+  const t0=Date.now();await say(L.giang.map(t=>({text:t,voice:"buttery"})));if(g!==gen||finished)return;
+  if(Date.now()-t0<1500){setStatus("Đọc xong thì chạm Bỏ qua câu này để vào làm.","");return;}
+  segEnd+=Date.now()-t0;turn("",null);}
 async function doRepeat(){if(pending){const p=pending;return turn(p.answer,p.rt);}if(busy)return;busy=true;setStatus("Đang đọc","think");await say(lastSpoken);readyForAnswer();}
 
 /* ---------- Chặng ---------- */
@@ -514,14 +629,13 @@ async function nextSeg(){
   si++;if(si>=segs.length)return finish();
   const s=segs[si];pending=null;hist=[];busy=true;waiting=false;$("feedback").textContent="";$("mine").textContent="";if(dict)$("typed").classList.add("hidden");
   segStart=Date.now();segEnd=segStart+s.phut*60000;$("segName").textContent=s.ten;updateBar();
+  $("bLecture").classList.toggle("hidden",!(s.id==="baihoc"&&lessonNow()));
   if(s.id==="tongket")return summary();
   if(s.id==="baihoc"){const L=lessonNow();
-    if(L){show("Bài học: "+L.ten,L.giang.join("\n\n"),true);setStatus("Đang giảng bài. Nghe xong là vào phần làm.","think");
-      await say(L.giang.map(t=>({text:t,voice:"buttery"})));
-      if(g!==gen)return;
-      if(!canSpeak()){setStatus("Đọc xong thì chạm Nhắc lại để vào phần làm","");lastSpoken=[];pending={answer:"",rt:null};busy=false;return;}}
+    if(L){const mo="Bài hôm nay: "+L.ten+". Vào làm luôn.";show("Bài học: "+L.ten,mo+"\n\nCần nghe giảng thì chạm nút Nghe giảng, hoặc nói: nghe giảng.",true);setStatus("Đang đọc","think");
+      await say([{text:mo,voice:"buttery"}]);if(g!==gen)return;}
     return turn("",null);}
-  if(s.id==="tro"){game=GAMES[state.tro%GAMES.length];state.tro++;show("Trò: "+game[0],"");await say([{text:"Trò ứng tác hôm nay: "+game[0]+".",voice:"buttery"}]);if(g!==gen)return;return turn("",null);}
+  if(s.id==="tro"){await setGame(true);if(g!==gen)return;return turn("",null);}
   show("Huấn luyện",s.mo);await say([{text:s.mo,voice:"buttery"}]);if(g!==gen)return;turn("",null);
 }
 function togglePause(){paused=!paused;if(paused){pauseAt=Date.now();stopSpeak();setStatus("Đang tạm nghỉ. Chạm nút Tạm nghỉ lần nữa để tập tiếp.","");$("bPause").textContent="Tập tiếp";}
@@ -562,7 +676,7 @@ function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioCo
   notes.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.62,t+d+.1);
     g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.16);});}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,summary");if(!b)return;sfx(b.id==="startBtn"?"start":b.id==="bEnd"?"end":b.id==="bHome"?"back":"pop");},true);
-const BUILD="03/12 lúc 20:32:34";
+const BUILD="03/12 lúc 21:09:48";
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
   if(LT.get("lt_v")!=="2"){if(LT.get("lt_voice")!=="__gemini")LT.set("lt_voice","");LT.set("lt_v","2");}
@@ -592,6 +706,7 @@ if(window.LT){
 }
 /* ---------- Nút ---------- */
 $("bRepeat").addEventListener("click",e=>{e.stopPropagation();doRepeat();});
+$("bLecture").addEventListener("click",e=>{e.stopPropagation();lecture();});
 $("bSkip").addEventListener("click",e=>{e.stopPropagation();doSkip();});
 $("bNext").addEventListener("click",e=>{e.stopPropagation();nextSeg();});
 $("bPause").addEventListener("click",e=>{e.stopPropagation();togglePause();});
