@@ -525,6 +525,7 @@ function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioCo
   notes.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.62,t+d+.1);
     g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.16);});}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,summary");if(!b)return;sfx(b.id==="startBtn"?"start":b.id==="bEnd"?"end":b.id==="bHome"?"back":"pop");},true);
+const BUILD="03/12 lúc 20:10";
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
   if(LT.get("lt_v")!=="2"){if(LT.get("lt_voice")!=="__gemini")LT.set("lt_voice","");LT.set("lt_v","2");}
@@ -535,7 +536,10 @@ if(window.LT){
     $("setCard").open=$("setCard").open||!k;};
   const saveC=()=>{LT.set("lt_ckey",kc.value.trim());$("startBtn").textContent="Bắt đầu buổi tập";keyNote();};
   ["input","change","paste","blur"].forEach(ev=>kc.addEventListener(ev,()=>setTimeout(saveC,0)));
-  keyNote();$("ver").textContent="Bản cập nhật: 03/12 lúc 20:25";
+  keyNote();$("ver").textContent="Bản cập nhật: "+BUILD;
+  /* tự kiểm bản mới: hỏi thẳng máy chủ, bỏ qua bản lưu tạm; có bản mới thì tự tải lại */
+  (async()=>{try{const r=await fetch("./?_="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/const BUILD="([^"]+)"/);
+    if(m&&m[1]!==BUILD&&location.search.indexOf(encodeURIComponent(m[1]))<0&&$("run").classList.contains("hidden"))location.replace("./?v="+encodeURIComponent(m[1]));}catch(e){}})();
   ["input","change","paste","blur"].forEach(ev=>kg.addEventListener(ev,()=>setTimeout(()=>{LT.set("lt_gkey",kg.value.trim());fillVoices();pillTts();},0)));
   const vs=$("vSel"),vr=$("vRate");vr.value=LT.get("lt_rate")||"0.95";
   function fillVoices(){const cur=LT.get("lt_voice");vs.textContent="";const add=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;vs.append(o);};
