@@ -90,6 +90,7 @@ body{background:var(--bg)}
 #ctl{background:var(--surface)}
 #ctl button{border:0;border-radius:0;background:url(skin/btn-cream.webp) center/100% 100% no-repeat;padding:13px 20px;color:var(--text);font-weight:600}
 #masc{position:fixed;right:14px;bottom:86px;width:128px;height:auto;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(120,80,40,.25))}
+#prompt.long{padding-right:150px}#stage{padding-bottom:40px}
 .nums div{border:3px solid var(--wood);border-radius:16px}
 .donehero{display:flex;align-items:center;gap:16px}.donehero img{width:120px}
 @media (max-width:520px){#masc{width:96px}.hero img{width:84px}#status{padding-right:112px}}
@@ -302,7 +303,7 @@ window.LT=(function(){
   function make(seg,c){const n=c.n||0;
     if(seg==="khoidong"){const k=n%24;
       if(k<12)return (n&&k===0?"Quay lại trò A tới C. ":"")+cap(pick("vat"))+".";
-      return (k===12?"Đổi trò, Ăn theo: đáp một câu dùng lại đúng một chữ của câu tôi nói, và xoay nghĩa chữ đó. Câu của tôi: ":"")+pick("an");}
+      return (k===12?"Đổi trò, Ăn theo: đáp một câu bắt lấy một từ trong câu tôi nói, và xoay nghĩa từ đó. Câu của tôi: ":"")+pick("an");}
     if(seg==="baihoc")return baihoc(c.bai,n);
     if(seg==="mat"){if(n%2===0)return "Tả "+pick("quen")+": "+pick("yc")+".";
       return "Người lạ: "+pick("la1")+", "+pick("la2")+", "+pick("la3")+", "+pick("la4")+". Đọc vị ba tầng"+(n>1?".":": một câu ai nghe cũng thấy đúng, một câu ôm hai phía, rồi chốt bằng một chi tiết trong lời tả.");}
@@ -392,7 +393,7 @@ const GAMES = [
 ];
 const SEGS = [
  {id:"khoidong",ten:"Khởi động",phut:10,mo:"Khởi động. Trò A tới C: tôi nói một chữ, chữ đó gợi cho anh chữ B, đừng nói B, để B gợi tiếp ra C rồi nói C. Trả lời thật nhanh.",
-  hd:"Trò A→C: mỗi lượt nói đúng MỘT danh từ đời thường. Hà nói chữ C. Nhận xét cực ngắn (dưới 8 tiếng): C có xa và bất ngờ không. Sau khoảng mười lượt, đổi sang trò Ăn theo: nói một câu đời thường ngắn, Hà phải đáp bằng một câu dùng lại đúng một chữ của câu đó và xoay nghĩa chữ ấy."},
+  hd:"Trò A→C: mỗi lượt nói đúng MỘT danh từ đời thường. Hà nói chữ C. Nhận xét cực ngắn (dưới 8 tiếng): C có xa và bất ngờ không. Sau khoảng mười lượt, đổi sang trò Ăn theo: nói một câu đời thường ngắn, Hà phải đáp bằng một câu bắt lấy một từ của câu đó và xoay nghĩa từ ấy."},
  {id:"baihoc",ten:"Bài học hôm nay",phut:20},
  {id:"mat",ten:"Mắt",phut:15,mo:"Chặng Mắt. Chỉ kể điều mắt thấy tai nghe. Chưa cần đùa.",
   hd:"Luân phiên hai kiểu đề. Kiểu 1: bảo Hà tả một người thật anh gặp hôm nay hoặc hôm qua (gợi ý vai: người bán hàng, người trong nhà, đồng nghiệp, người lạ ngoài đường), cần một việc họ làm đi làm lại, một chỗ nói A làm B, một chi tiết nhỏ. Nếu Hà nói nhận xét thay vì hành vi, hỏi 'anh đã thấy gì mà nghĩ vậy'. Kiểu 2: tả một người lạ bằng năm chi tiết nhìn thấy được, Hà đọc vị kiểu thầy bói ba tầng (câu ai cũng đúng, câu ôm hai phía, rồi chốt bằng một chi tiết thật trong lời tả). Trong ghi_nho, chép lại gọn MỘT quan sát hay nhất của Hà về người thật để chặng sau dùng."},
@@ -413,16 +414,16 @@ let used=[];try{used=JSON.parse(localStorage.getItem("lt_used")||"[]");}catch(e)
 function remember(t){t=String(t||"").slice(0,80);if(!t)return;used.push(t);used=used.slice(-160);try{localStorage.setItem("lt_used",JSON.stringify(used));}catch(e){}}
 /* ---------- Luật của bài: thứ duy nhất được dùng để soát ---------- */
 const LUAT={
- khoidong:"Ở trò Ăn theo, câu đáp phải dùng lại đúng một chữ của câu vừa nghe (phép thử che câu trước, bài học 14 trong kho Gét Gô). Trò A tới C không soát.",
+ khoidong:"Ở trò Ăn theo, câu đáp phải bắt lấy ít nhất một từ mang nghĩa của câu vừa nghe: che câu trước đi thì câu đáp phải mất nghĩa (phép thử che câu trước, bài học 14 trong kho Gét Gô). Trò A tới C không soát.",
  mat:"Mỗi điều kể về một người phải là hành vi máy quay ghi được, không phải nhận xét; không dùng chữ hay, luôn, kiểu (bài học 1 của app, tài liệu 18).",
  luoi:"Câu nén không quá mười tiếng, theo số tiếng app đếm (bài Mười tiếng, tài liệu 17).",
- lo:"Câu đáp phải bám một chữ hoặc một chi tiết của câu ngay trước: che câu trước đi thì câu đáp phải mất nghĩa (bài học 14 trong kho Gét Gô). Bắt đầu nói trong 3 giây, theo đồng hồ của app.",
+ lo:"Câu đáp phải bám một từ hoặc một chi tiết của câu ngay trước: che câu trước đi thì câu đáp phải mất nghĩa (bài học 14 trong kho Gét Gô). Bắt đầu nói trong 3 giây, theo đồng hồ của app.",
  on:"Kể đủ ba hành vi, không lẫn nhận xét (bài học 1 của app)."};
 const LUAT_BAI=[
  "Câu trả lời phải là một hành vi máy quay ghi được; không dùng chữ hay, luôn, kiểu (bài học 1, tài liệu 18).",
  "Câu trả lời phải có đủ hai phần: lời người đó nói, và việc làm trái với lời đó; việc làm phải là hành vi quay được (bài học 2).",
  "Phải nêu hai cách hiểu khác nhau cho cùng một chi tiết, và một cách kiểm làm được ngoài đời (bài học 3).",
- "Trước khi bẻ, phải lặp lại nguyên văn ít nhất một chữ trong câu trả lời của khách (vòng hỏi, lặp, bẻ, hỏi tiếp; tài liệu 18 mục C1).",
+ "Trước khi bẻ, phải lặp lại nguyên văn ít nhất một từ hoặc cụm từ trong câu trả lời của khách (vòng hỏi, lặp, bẻ, hỏi tiếp; tài liệu 18 mục C1).",
  "Câu đáp đầu tiên phải là nghĩa đen; sau đó phải có một câu hỏi ngược lại chính câu vừa bị hỏi (tài liệu 18 mục C2)."];
 const LUAT_TRO={"Từ cấm":"Không được dùng ba từ cấm đã nêu.","Ba chữ một chuyện":"Chuyện kể phải có đủ ba chữ đã cho, chữ thứ ba nằm ở câu cuối."};
 function luatOf(s){if(s.id==="baihoc")return LUAT_BAI[state.baihoc]||"";if(s.id==="tro")return game?(LUAT_TRO[game[0]]||""):"";return LUAT[s.id]||"";}
@@ -433,7 +434,7 @@ async function review(s,g){
   if(!L||rows.length<3||!sample)return;
   show("Soát bài: "+s.ten,"");$("feedback").textContent="";$("mine").textContent="";busy=true;waiting=false;setStatus("Đang nghĩ","think");
   const list=rows.slice(-14).map((x,i)=>(i+1)+". ĐỀ: "+x.a+" | HÀ: "+x.u+" | số tiếng: "+x.n+(x.rt!=null?" | bắt đầu nói sau "+x.rt.toFixed(1)+" giây":"")).join("\n");
-  let r;try{r=await ask("Bạn soát bài cuối chặng cho một người đang tập, theo cách đánh giá của Viola Spolin: không khen, không chê, không chấm điểm, không nói hay hay dở, không đưa câu mẫu. Việc duy nhất: đối chiếu từng câu đáp với LUẬT CỦA BÀI dưới đây. Điều gì không soi được trên chữ thì không nói tới. Lời của người tập do máy nghe chép lại nên có thể sai chữ.\n\nCHẶNG: "+s.ten+"\nLUẬT CỦA BÀI: "+L+"\n\nCÁC LƯỢT:\n"+list+"\n\nTrả về DUY NHẤT JSON: {\"dung\": số lượt đúng luật, \"tong\": số lượt soi được theo luật, \"lech\": [tối đa ba mục {\"cau\": \"trích nguyên văn câu của người tập\", \"vi_sao\": \"một câu ngắn, chỉ nêu điều thấy được trên chữ, lệch luật ở chỗ nào\"}], \"nhac\": \"một câu nhắc lại luật của bài, hoặc rỗng nếu không lượt nào lệch\"}");}catch(e){return;}
+  let r;try{r=await ask("Bạn soát bài cuối chặng cho một người đang tập, theo cách đánh giá của Viola Spolin: không khen, không chê, không chấm điểm, không nói hay hay dở, không đưa câu mẫu. Việc duy nhất: đối chiếu từng câu đáp với LUẬT CỦA BÀI dưới đây. Điều gì không soi được trên chữ thì không nói tới. Lời của người tập do máy nghe chép lại nên có thể sai chữ.\n\nCÁCH SOI TIẾNG VIỆT: xét theo từ và theo nghĩa, không đếm từng tiếng; một từ có thể gồm nhiều tiếng (cái răng, văn phòng là một từ). Từ đệm thông dụng như cái, thì, là, của, mà, nó, đi, có, không tính là dùng lại và cũng không bao giờ là lỗi. Dùng lại nhiều từ hơn mức luật đòi không phải là lệch luật. Câu của người tập tình cờ trùng vài từ với đề cũng không phải là lệch. Lượt nào không chắc thì tính là đúng luật và không nêu ra.\n\nCHẶNG: "+s.ten+"\nLUẬT CỦA BÀI: "+L+"\n\nCÁC LƯỢT:\n"+list+"\n\nTrả về DUY NHẤT JSON: {\"dung\": số lượt đúng luật, \"tong\": số lượt soi được theo luật, \"lech\": [tối đa ba mục {\"cau\": \"trích nguyên văn câu của người tập\", \"vi_sao\": \"một câu ngắn, chỉ nêu điều thấy được trên chữ, lệch luật ở chỗ nào\"}], \"nhac\": \"một câu nhắc lại luật của bài, hoặc rỗng nếu không lượt nào lệch\"}");}catch(e){return;}
   if(g!==gen||finished)return;
   const lech=Array.isArray(r.lech)?r.lech.slice(0,3):[], tong=+r.tong||rows.length, dung=Math.min(tong,+r.dung||0);
   const head="Đúng luật "+dung+" trên "+tong+" lượt.";
@@ -676,7 +677,7 @@ function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioCo
   notes.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.62,t+d+.1);
     g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.16);});}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,summary");if(!b)return;sfx(b.id==="startBtn"?"start":b.id==="bEnd"?"end":b.id==="bHome"?"back":"pop");},true);
-const BUILD="03/12 lúc 21:09:48";
+const BUILD="03/12 lúc 21:21:23";
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
   if(LT.get("lt_v")!=="2"){if(LT.get("lt_voice")!=="__gemini")LT.set("lt_voice","");LT.set("lt_v","2");}
