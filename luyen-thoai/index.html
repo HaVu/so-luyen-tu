@@ -197,10 +197,13 @@ window.LT=(function(){
   async function claudeCall(prompt){
     const key=ckey();if(!key)throw{code:"chưa có khóa"};let r;
     try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:g("lt_model")||"claude-sonnet-5-5",max_tokens:500,messages:[{role:"user",content:prompt}]})});}catch(e){throw{code:"mất mạng"};}
+      body:JSON.stringify({model:g("lt_model")||"claude-sonnet-5-5",max_tokens:800,messages:[{role:"user",content:prompt}],
+        tools:[{name:"tra_loi",description:"Trả kết quả cho app theo đúng các trường được yêu cầu trong lời nhắc.",input_schema:{type:"object",properties:{nhan_xet:{type:"string"},diem:{type:"integer"},nguoi_noi:{type:"string"},tiep:{type:"string"},ghi_nho:{type:"string"},duoc:{type:"string"},hut:{type:"string"},mai:{type:"string"}}}}],
+        tool_choice:{type:"tool",name:"tra_loi"}})});}catch(e){throw{code:"mất mạng"};}
     if(!r.ok){let m="";try{m=((await r.json()).error||{}).message||"";}catch(e){}
       throw{code:r.status===401?"sai khóa":r.status===429?"rate_limited":/credit|billing/i.test(m)?"hết credit":"lỗi "+r.status};}
-    const j=await r.json();track(j.usage);offlineSaid=false;return{text:(j.content||[]).map(c=>c.text||"").join("")};
+    const j=await r.json();track(j.usage);offlineSaid=false;const tu=(j.content||[]).find(c=>c.type==="tool_use");
+    return{text:tu?JSON.stringify(tu.input||{}):(j.content||[]).map(c=>c.text||"").join("")};
   }
   async function tts1(text,voice){
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"x-goog-api-key":gkey(),"Content-Type":"application/json"},
@@ -417,7 +420,8 @@ function parseJson(t){try{return JSON.parse(t);}catch(e){}const m=String(t).matc
 async function ask(prompt){
   if(!sample)throw {code:"no_sample"};
   if(sample.json){try{const v=await sample.json(prompt,{cache:false});if(v&&typeof v==="object")return v;}catch(e){if(e&&e.code)throw e;}}
-  const r=await sample(prompt,{cache:false});const v=parseJson(r.text);if(!v)throw {code:"bad_json"};return v;
+  for(let i=0;i<2;i++){const r=await sample(prompt,{cache:false});const v=parseJson(r.text);if(v&&typeof v==="object")return v;}
+  throw {code:"Claude trả lời sai khuôn"};
 }
 function segInstruction(s){
   if(s.id==="baihoc"){const L=lessonNow();return L?("BÀI HỌC: "+L.ten+". Nội dung đã giảng: "+L.giang.join(" ")+" CÁCH RA ĐỀ: "+L.drill)
@@ -442,9 +446,11 @@ async function turn(answer,rt){
   if(answer){hist[hist.length-1].u=answer;log.push({seg:s.id,d:+r.diem||0,rt:rt,u:String(answer).slice(0,160)});}
   if(r.ghi_nho)memory.push(String(r.ghi_nho).slice(0,200));
   hist.push({a:(who!=="Huấn luyện"?who+": ":"")+nx});
-  $("feedback").textContent=fb;$("mine").textContent=answer?("Anh: "+answer):"";show(who,nx);
+  $("feedback").textContent=fb;$("mine").textContent=answer?("Anh: "+answer):"";
   setStatus("Đang đọc","think");
-  await say([{text:fb,voice:"buttery"},{text:nx,voice:voiceOf(who)}]);
+  if(fb){show("Nhận xét","");await say([{text:fb,voice:"buttery"}]);if(g!==gen||finished)return;}
+  show(who,nx);
+  await say([{text:nx,voice:voiceOf(who)}]);
   if(g!==gen||finished)return;
   if(timeUp())return nextSeg();
   readyForAnswer();
@@ -525,7 +531,7 @@ function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioCo
   notes.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.62,t+d+.1);
     g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.16);});}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,summary");if(!b)return;sfx(b.id==="startBtn"?"start":b.id==="bEnd"?"end":b.id==="bHome"?"back":"pop");},true);
-const BUILD="03/12 lúc 20:11:43";
+const BUILD="03/12 lúc 20:18:58";
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
   if(LT.get("lt_v")!=="2"){if(LT.get("lt_voice")!=="__gemini")LT.set("lt_voice","");LT.set("lt_v","2");}
