@@ -160,7 +160,7 @@ body{background:var(--bg)}
     <div id="who"></div>
     <div id="prompt"></div>
     <div id="mine"></div>
-    <textarea id="typed" class="hidden" placeholder="Bấm micro trên bàn phím rồi nói. Ngừng 2 giây là app tự gửi." autocomplete="off"></textarea>
+    <textarea id="typed" class="hidden" placeholder="Bấm micro trên bàn phím rồi nói. Ngừng nói là app tự gửi." autocomplete="off"></textarea>
     <div id="feedback"></div>
   </div>
   <img id="masc" src="skin/m-play.webp" alt="">
@@ -205,11 +205,14 @@ window.LT=(function(){
     return r.json();}
   async function claudeCall(prompt){
     if(!ckey())throw{code:"chưa có khóa"};const model=g("lt_model")||"claude-sonnet-5-5";
-    const tools=[{name:"tra_loi",description:"Trả kết quả cho app. Gọi công cụ này đúng một lần, điền các trường mà lời nhắc yêu cầu.",input_schema:{type:"object",properties:{nguoi_noi:{type:"string"},tiep:{type:"string"},ghi_nho:{type:"string"},nhac:{type:"string"},dung:{type:"integer"},tong:{type:"integer"},lech:{type:"array",items:{type:"object",properties:{cau:{type:"string"},vi_sao:{type:"string"}}}}}}}];
-    let j;
-    try{if(g("lt_plain")==="1")throw{status:400,code:"plain"};
-      j=await post({model:model,max_tokens:4000,messages:[{role:"user",content:prompt+"\n\nGửi kết quả bằng cách gọi công cụ tra_loi với đúng các trường của đối tượng JSON nói trên."}],tools:tools});}
-    catch(e){if(e&&e.status===400&&e.code!=="hết credit"){j=await post({model:model,max_tokens:4000,messages:[{role:"user",content:prompt}]});st("lt_plain","1");}else throw e;}
+    const eff=/soát bài cuối chặng/.test(prompt)?"medium":"low";
+    const tools=[{name:"tra_loi",description:"Trả kết quả cho app. Gọi công cụ này đúng một lần, điền các trường mà lời nhắc yêu cầu.",input_schema:{type:"object",properties:{nguoi_noi:{type:"string"},tiep:{type:"string"},ghi_nho:{type:"string"},them:{type:"array",items:{type:"string"}},nhac:{type:"string"},dung:{type:"integer"},tong:{type:"integer"},lech:{type:"array",items:{type:"object",properties:{cau:{type:"string"},vi_sao:{type:"string"}}}}}}}];
+    const tp=prompt+"\n\nGửi kết quả bằng cách gọi công cụ tra_loi với đúng các trường của đối tượng JSON nói trên.";
+    /* nấc 0: nhanh nhất (ít suy nghĩ, không nghĩ trước); bị 400 thì lùi dần về lời gọi trơn và nhớ nấc đó */
+    let lvl=Math.min(3,+g("lt_lvl")||0),j;
+    for(;;){const body={model:model,max_tokens:4000,messages:[{role:"user",content:lvl<3?tp:prompt}]};
+      if(lvl<3)body.tools=tools;if(lvl<2)body.output_config={effort:eff};if(lvl<1)body.thinking={type:"between_tools"};
+      try{j=await post(body);break;}catch(e){if(e&&e.status===400&&e.code!=="hết credit"&&lvl<3){lvl++;st("lt_lvl",String(lvl));}else throw e;}}
     track(j.usage);offlineSaid=false;st("lt_lasterr","");const tu=(j.content||[]).find(c=>c.type==="tool_use");
     return{text:tu?JSON.stringify(tu.input||{}):(j.content||[]).filter(c=>c.type==="text").map(c=>c.text||"").join("")};
   }
@@ -230,14 +233,15 @@ window.LT=(function(){
   function unlock(){if(!audio)audio=new Audio();try{audio.src=SILENT;audio.play().catch(()=>{});}catch(e){}}
   function stopAudio(){playTok++;try{audio&&audio.pause();}catch(e){}if(resolvePlay)resolvePlay();}
   function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-    let rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{};
+    let rec=null,ending=null,cbP=()=>{},cbF=()=>{},cbS=()=>{};
     return{onPartial:f=>{cbP=f;},onFinal:f=>{cbF=f;},onState:f=>{cbS=f;},
-      start(){return new Promise((res,rej)=>{try{rec=new SR();rec.lang="vi-VN";rec.interimResults=true;rec.continuous=true;
-        rec.onresult=e=>{let it="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cbF({text:r[0].transcript});else it+=r[0].transcript;}if(it)cbP({text:it});};
-        rec.onstart=()=>{cbS({state:"listening"});res();};
-        rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")rej({code:"not_granted"});};
-        rec.onend=()=>{cbS({state:"idle",reason:"stopped"});};rec.start();}catch(e){rej({code:"failed"});}});},
-      stop(){return new Promise(res=>{if(!rec)return res();const t=setTimeout(res,900);rec.addEventListener("end",()=>{clearTimeout(t);res();},{once:true});try{rec.stop();}catch(e){clearTimeout(t);res();}});}};}
+      start(){return (ending||Promise.resolve()).then(()=>new Promise((res,rej)=>{try{const my=rec=new SR();my.lang="vi-VN";my.interimResults=true;my.continuous=true;
+        my.onresult=e=>{if(rec!==my)return;let it="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cbF({text:r[0].transcript});else it+=r[0].transcript;}if(it)cbP({text:it});};
+        my.onstart=()=>{if(rec===my)cbS({state:"listening"});res();};
+        my.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")rej({code:"not_granted"});};
+        my.onend=()=>{if(rec===my)cbS({state:"idle",reason:"stopped"});};my.start();}catch(e){rej({code:"failed"});}}));},
+      /* dừng không chặn: app lấy chữ đang có và đi tiếp ngay, micro tắt ở nền */
+      stop(){const my=rec;rec=null;if(!my)return Promise.resolve();ending=new Promise(res=>{const t=setTimeout(res,900);my.addEventListener("end",()=>{clearTimeout(t);res();},{once:true});try{my.stop();}catch(e){clearTimeout(t);res();}});return ending;}};}
   /* ----- Bộ đề có sẵn: ghép từ nhiều rổ, rút không hoàn lại cho tới khi hết rổ, nhớ qua các buổi ----- */
   const R={
    vat:["cái ghế","ly cà phê","máy lạnh","dây sạc","thang máy","hóa đơn","cái gương","đôi dép","chìa khóa","áo mưa","bãi giữ xe","tủ lạnh","con mèo","quạt trần","thẻ ngân hàng","cái nón","bàn phím","ổ bánh mì","kính mát","đèn đỏ","cái mền","hộp cơm","tai nghe","cầu thang","máy giặt","biển số xe","cái ô","tờ lịch","bình nước","vé số","cây chổi","ổ khóa","cái gối","nồi cơm điện","xe đẩy hàng","bảng hiệu","cái còi","thùng rác","cửa cuốn","điều khiển ti vi","cục pin","khẩu trang","bàn ủi","móc áo","cái thang","ống hút","hộp quẹt","đồng hồ báo thức","mũ bảo hiểm","cây kéo","băng keo","cái cân","sổ tay","con dấu","ghế đá","cột điện","bánh tráng","ly trà sữa","tô phở","đôi đũa","cái muỗng","chai nước mắm","tủ thuốc","bàn chải","khăn tắm","cái lược","dao cạo","vòi nước","ổ điện","bóng đèn","rèm cửa","chậu cây","hồ cá","lồng chim","dây phơi","cái xô","bao gạo","hũ muối","cái thớt","cái chảo","lò vi sóng","bình ga","hộp thư","chuông cửa","camera","cái loa","micro","chân máy quay","thẻ nhớ","kịch bản","bảng trắng","bút lông","giấy nhớ","máy in","thùng giấy","xe máy","bình xăng","gương chiếu hậu","yên xe","cây cầu","bến xe","vé tàu","va li","bãi biển","cái phao","kem chống nắng","con cua","quán nhậu","ly bia","hột vịt lộn","xe nước mía","gánh hàng rong","sạp báo","tiệm cầm đồ","máy rút tiền","phòng gym","quả tạ","thảm tập","sân bóng","huy chương","cái võng","mùng","nhang muỗi","lư hương","bao lì xì","cây mai","dưa hấu","nồi lẩu","xiên nướng","bịch khăn giấy","thẻ giữ xe","áo khoác","cà vạt","đôi vớ","dây nịt","bàn cờ","lá bài","trái bóng bay","cái diều","bình hoa","tấm thiệp","hộp quà","cây nến","cái bật lửa"],
@@ -509,31 +513,33 @@ async function say(lines){lastSpoken=lines;if(paused)return;
   if(synthOK)await synthSpeak(lines);}
 function voiceOf(w){w=(w||"").toLowerCase();if(w.indexOf("tú")>=0)return"airy";if(w.indexOf("thảo")>=0)return"glassy";if(w.indexOf("khách")>=0)return"rounded";return"buttery";}
 function wireDict(){
-  dict.onPartial(({text})=>{if(!listening)return;if(!firstAt)firstAt=Date.now();$("mine").textContent=(buffer+" "+(text||"")).trim();armSilence();});
-  dict.onFinal(({text})=>{if(!listening)return;if(!firstAt)firstAt=Date.now();buffer=(buffer+" "+(text||"")).trim();$("mine").textContent=buffer;armSilence();});
+  dict.onPartial(({text})=>{if(!listening)return;if(!firstAt)firstAt=Date.now();const t=(buffer+" "+(text||"")).trim();if(t===$("mine").textContent)return;$("mine").textContent=t;armSilence();});
+  dict.onFinal(({text})=>{if(!listening)return;if(!firstAt)firstAt=Date.now();buffer=(buffer+" "+(text||"")).trim();$("mine").textContent=buffer;armSilence(true);});
   dict.onState(({state:s})=>{if(s==="idle"&&listening){listening=false;$("mine").classList.remove("live");const t=(buffer||$("mine").textContent||"").trim();if(t){emptyRuns=0;submit(t);}else{emptyRuns++;readyForAnswer();}}});
 }
-function armSilence(){clearTimeout(silenceT);silenceT=setTimeout(()=>{if(listening&&$("mine").textContent.trim())stopListening();},2000);}
+function quietMs(){const s=segs[si]||{};return s.id==="khoidong"?800:(s.id==="mat"||s.id==="tro"||s.id==="on")?1700:1300;}
+function armSilence(fin){clearTimeout(silenceT);silenceT=setTimeout(()=>{if(listening&&$("mine").textContent.trim())stopListening();},fin?Math.round(quietMs()*.6):quietMs());}
 function startListening(){ // gọi thẳng từ cú chạm hoặc phím bấm
   if(!dict||listening||busy||paused||!waiting)return;
   buffer="";firstAt=0;tStart=Date.now();listening=true;$("mine").textContent="";$("mine").classList.add("live");
-  setStatus("Đang nghe. Ngừng 2 giây là tự gửi, hoặc chạm lần nữa.","listen");
+  setStatus("Đang nghe. Anh ngừng nói là app tự gửi.","listen");
   dict.start().catch(e=>{listening=false;$("mine").classList.remove("live");if(!window.LT||(e&&e.code==="not_granted"))useTyping();else{emptyRuns=99;waiting=true;setStatus("Micro chưa bật được. Chạm màn hình để thử lại.","err");}});
 }
-async function stopListening(){clearTimeout(silenceT);if(!listening)return;try{await dict.stop();}catch(e){}
-  if(listening){listening=false;$("mine").classList.remove("live");const t=(buffer||$("mine").textContent||"").trim();if(t)submit(t);else readyForAnswer();}}
+function stopListening(){clearTimeout(silenceT);if(!listening)return;listening=false;$("mine").classList.remove("live");
+  const t=(buffer||$("mine").textContent||"").trim();try{const p=dict.stop();p&&p.catch&&p.catch(()=>{});}catch(e){}
+  if(t)submit(t);else readyForAnswer();}
 function useTyping(){dict=null;pill("pDict","Nghe giọng",false);readyForAnswer();}
 function readyForAnswer(){waiting=true;busy=false;promptAt=Date.now();firstAt=0;
   if(dict){setStatus("Chạm màn hình hoặc bấm phím cách để trả lời","");$("typed").classList.add("hidden");
-    if(window.LT&&!paused&&emptyRuns<6)setTimeout(()=>{if(waiting&&!listening&&!busy&&!paused)startListening();},300);}
-  else{const t=$("typed");t.classList.remove("hidden");t.value="";lastVal="";lastChange=Date.now();if(document.activeElement!==t){try{t.focus();}catch(e){}}setStatus("Tới lượt anh. Nói vào ô chữ bằng micro của bàn phím, ngừng 2 giây là tự gửi.","listen");}}
+    if(window.LT&&!paused&&emptyRuns<6)setTimeout(()=>{if(waiting&&!listening&&!busy&&!paused)startListening();},120);}
+  else{const t=$("typed");t.classList.remove("hidden");t.value="";lastVal="";lastChange=Date.now();if(document.activeElement!==t){try{t.focus();}catch(e){}}setStatus("Tới lượt anh. Nói vào ô chữ bằng micro của bàn phím, ngừng nói là tự gửi.","listen");}}
 $("typed").addEventListener("input",()=>{if(!waiting)return;if(!firstAt)firstAt=Date.now();clearTimeout(typedT);
-  typedT=setTimeout(()=>{const v=$("typed").value.trim();if(v&&waiting){tStart=promptAt;submit(v);}},2300);});
+  typedT=setTimeout(()=>{const v=$("typed").value.trim();if(v&&waiting){tStart=promptAt;submit(v);}},1800);});
 /* iPad: không trông vào sự kiện gõ, tự dò ô chữ mỗi 0,4 giây; chữ đứng yên 2,3 giây là gửi */
 let lastVal="",lastChange=0;
 setInterval(()=>{if(dict||!waiting||busy||paused)return;const v=$("typed").value;
   if(v!==lastVal){lastVal=v;lastChange=Date.now();if(v&&!firstAt)firstAt=Date.now();return;}
-  if(v.trim()&&Date.now()-lastChange>2300){lastVal="";clearTimeout(typedT);tStart=promptAt;submit(v.trim());}},400);
+  if(v.trim()&&Date.now()-lastChange>1800){lastVal="";clearTimeout(typedT);tStart=promptAt;submit(v.trim());}},400);
 $("typed").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();const v=$("typed").value.trim();if(v&&waiting){lastVal="";tStart=promptAt;submit(v);}}});
 $("stage").addEventListener("click",e=>{emptyRuns=0;if(e.target.id==="typed")return;if(!dict){try{$("typed").focus();}catch(x){}return;}if(listening)stopListening();else startListening();});
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.id!=="typed"&&!$("run").classList.contains("hidden")){e.preventDefault();if(listening)stopListening();else startListening();}});
@@ -556,16 +562,16 @@ function segInstruction(s){
   if(s.id==="tro")return "TRÒ: "+game[0]+". LUẬT: "+game[1];
   return s.hd;
 }
-function buildPrompt(s,answer,rt){
+function buildPrompt(s,answer,rt,nb,extra){
   const h=hist.slice(-8).map(x=>"APP: "+x.a+(x.u?"\nHÀ: "+x.u:"")).join("\n");
   return BOICANH+"\n\nCHẶNG: "+s.ten+".\nHƯỚNG DẪN CHẶNG: "+segInstruction(s)+
    "\n\nBỘ NHỚ BUỔI NÀY (quan sát của Hà về người thật): "+(memory.length?memory.slice(-6).join(" | "):"trống")+
    "\n\nDIỄN BIẾN GẦN NHẤT:\n"+(h||"(chưa có, đây là lượt mở đầu chặng)")+
-   (answer?("\n\nHÀ VỪA ĐÁP: "+answer+"\nSố tiếng trong câu đáp: "+answer.split(/\s+/).length+". Thời gian bắt đầu nói: "+(rt!=null?rt.toFixed(1)+" giây":"không đo được")+"."):(hist.length?"\n\nHà vừa xin đổi đề. Ra một đề khác hẳn đề vừa rồi.":"\n\nHà chưa nói gì và chưa nghe giảng. Hãy ra đề đầu tiên, mở đầu bằng đúng một câu ngắn nói rõ Hà phải làm gì."))+
-   "\n\nĐây là lượt thứ "+(hist.length+1)+" của chặng. Mỗi lượt phải đổi chủ đề, kiểu người, tình huống; khi hướng dẫn chặng có nhiều kiểu đề thì xoay vòng các kiểu."+
+   (answer?("\n\nHÀ VỪA ĐÁP: "+answer+"\nSố tiếng trong câu đáp: "+answer.split(/\s+/).length+". Thời gian bắt đầu nói: "+(rt!=null?rt.toFixed(1)+" giây":"không đo được")+"."):(extra?"\n\nHãy soạn sẵn các đề kế tiếp của chặng, không cần chờ Hà đáp.":hist.length?"\n\nHà vừa xin đổi đề. Ra một đề khác hẳn đề vừa rồi.":"\n\nHà chưa nói gì và chưa nghe giảng. Hãy ra đề đầu tiên, mở đầu bằng đúng một câu ngắn nói rõ Hà phải làm gì."))+
+   "\n\nĐây là lượt thứ "+(hist.length+(extra?extra.length:0)+1)+" của chặng. Mỗi lượt phải đổi chủ đề, kiểu người, tình huống; khi hướng dẫn chặng có nhiều kiểu đề thì xoay vòng các kiểu."+
    "\nCHẤT LIỆU GỢI Ý CHO LƯỢT NÀY (lấy làm bối cảnh nếu hợp, không bắt buộc, đừng đọc lại nguyên văn): "+seeds()+
-   "\nCÁC ĐỀ ĐÃ RA GẦN ĐÂY, KỂ CẢ CÁC BUỔI TRƯỚC (tuyệt đối không ra lại, không ra đề na ná): "+(used.length?used.slice(-40).join(" | "):"chưa có")+
-   "\n\nTrả về DUY NHẤT một đối tượng JSON, không chữ nào khác: {\"nguoi_noi\": \"Huấn luyện hoặc Tú hoặc Thảo hoặc Khách\", \"tiep\": \"đề hoặc câu thoại kế tiếp để Hà đáp, ngắn, không kèm nhận xét\", \"ghi_nho\": \"một quan sát đáng giữ của Hà về người thật, hoặc rỗng\"}";
+   "\nCÁC ĐỀ ĐÃ RA GẦN ĐÂY, KỂ CẢ CÁC BUỔI TRƯỚC (tuyệt đối không ra lại, không ra đề na ná): "+(used.length||(extra&&extra.length)?used.slice(-40).concat(extra||[]).join(" | "):"chưa có")+
+   "\n\nTrả về DUY NHẤT một đối tượng JSON, không chữ nào khác: {\"nguoi_noi\": \"Huấn luyện hoặc Tú hoặc Thảo hoặc Khách\", \"tiep\": \"đề hoặc câu thoại kế tiếp để Hà đáp, ngắn, không kèm nhận xét\", \"ghi_nho\": \"một quan sát đáng giữ của Hà về người thật, hoặc rỗng\""+(nb?", \"them\": [đúng "+nb+" chuỗi: "+nb+" đề kế tiếp nữa theo đúng thứ tự xoay vòng của chặng, mỗi đề khác hẳn nhau về chủ đề và kiểu người, đề nào cũng tự đủ nghĩa, soạn sẵn cho các lượt sau mà không cần biết Hà đáp gì]":"")+"}";
 }
 async function turn(answer,rt){
   const s=segs[si],g=gen;busy=true;waiting=false;
@@ -574,7 +580,9 @@ async function turn(answer,rt){
     if(s.id==="mat")memory.push(String(answer).slice(0,200));}
   if(s.id==="tro"&&answer&&gameTurns>=5&&!timeUp()){await setGame(false);if(g!==gen||finished)return;answer="";rt=null;}
   setStatus("Đang nghĩ","think");
-  let r;try{r=await ask(buildPrompt(s,answer,rt));}
+  const key=si+"|"+(s.id==="tro"&&game?game[0]:""),bt=batchable(s);if(qKey!==key){queue=[];qKey=key;}
+  let r=bt&&queue.length?queue.shift():null;if(r&&queue.length<=2)refill(s,key);
+  if(!r)try{r=await ask(buildPrompt(s,answer,rt,bt?BATCH:0));if(bt)enqueue(r.them,key);}
   catch(e){if(g!==gen)return;if(window.LT){r=LT.bank(s.id,(e&&e.code)||"lỗi",{n:hist.length,bai:lessonNow()?state.baihoc:-1,tro:game&&game[0],mem:memory});r.__bank=true;}else{busy=false;const c=(e&&e.code)||"lỗi";setStatus(c==="rate_limited"?"Claude đang bận. Chờ một phút rồi chạm để thử lại.":"Chưa gọi được Claude ("+c+"). Chạm Nhắc lại để thử lại.","err");pending={answer,rt};return;}}
   if(g!==gen)return;pending=null;
   const fb=(r&&r.__bank)?String(r.nhan_xet||"").trim():"", nx=String(r.tiep||"").trim(), who=String(r.nguoi_noi||"Huấn luyện");
@@ -591,6 +599,14 @@ async function turn(answer,rt){
 }
 let pending=null, gen=0, emptyRuns=0;
 let gameTurns=0;
+/* Đề soạn sẵn: chặng nào đề kế không phụ thuộc câu Hà vừa đáp thì xin Claude một lô, phát ra ngay, hết gần đáy thì xin lô mới ở nền */
+const BATCH=6;let queue=[],qKey="",filling=false;
+function batchable(s){if(!s)return false;if(s.id==="khoidong"||s.id==="mat"||s.id==="luoi"||s.id==="on")return true;
+  if(s.id==="baihoc")return !!lessonNow()&&state.baihoc<3;
+  if(s.id==="tro")return !!game&&["Bình luận viên","Chuyên gia giả","Từ cấm","Ba chữ một chuyện","Đổi giọng","Dịch ý thật"].indexOf(game[0])>=0;return false;}
+function enqueue(list,key){if(!Array.isArray(list)||qKey!==key)return;list.forEach(x=>{const t=String((x&&x.tiep)||x||"").trim();if(t&&t!=="[object Object]"&&queue.length<12)queue.push({nguoi_noi:"Huấn luyện",tiep:t,ghi_nho:""});});}
+function refill(s,key){if(filling||!sample)return;filling=true;
+  ask(buildPrompt(s,"",null,BATCH,queue.map(x=>x.tiep))).then(r=>{if(r)enqueue([r.tiep].concat(Array.isArray(r.them)?r.them:[]),key);}).catch(()=>{}).then(()=>{filling=false;});}
 async function setGame(first){game=GAMES[state.tro%GAMES.length];state.tro++;gameTurns=0;hist=[];
   const t=(first?"Trò ứng tác: ":"Đổi trò: ")+game[0]+". "+(game[2]||"");show("Trò: "+game[0],t);setStatus("Đang đọc","think");await say([{text:t,voice:"buttery"}]);}
 function norm(t){return t.toLowerCase().replace(/[.,!?]/g,"").trim();}
@@ -677,7 +693,7 @@ function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioCo
   notes.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.62,t+d+.1);
     g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.16);});}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,summary");if(!b)return;sfx(b.id==="startBtn"?"start":b.id==="bEnd"?"end":b.id==="bHome"?"back":"pop");},true);
-const BUILD="03/12 lúc 21:21:23";
+const BUILD="03/12 lúc 21:26:10";
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
   if(LT.get("lt_v")!=="2"){if(LT.get("lt_voice")!=="__gemini")LT.set("lt_voice","");LT.set("lt_v","2");}
@@ -721,7 +737,7 @@ $("startBtn").addEventListener("click",()=>{
   buildSegs();$("home").classList.add("hidden");$("run").classList.remove("hidden");
   if(!tts&&synthOK){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(" "));}catch(e){}}
   if(!dict){const t=$("typed");t.classList.remove("hidden");try{t.focus();}catch(e){}}
-  sessionStart=Date.now();si=-1;log=[];memory=[];reviews=[];finished=false;paused=false;busy=false;waiting=false;listening=false;pending=null;hist=[];
+  queue=[];qKey="";sessionStart=Date.now();si=-1;log=[];memory=[];reviews=[];finished=false;paused=false;busy=false;waiting=false;listening=false;pending=null;hist=[];
   $("bPause").textContent="Tạm nghỉ";$("done").classList.add("hidden");
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{});}catch(e){}
   tick=setInterval(updateBar,1000);nextSeg();
