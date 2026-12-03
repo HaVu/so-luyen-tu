@@ -93,6 +93,8 @@ body{background:var(--bg)}
 .nums div{border:3px solid var(--wood);border-radius:16px}
 .donehero{display:flex;align-items:center;gap:16px}.donehero img{width:120px}
 @media (max-width:520px){#masc{width:96px}.hero img{width:84px}#status{padding-right:112px}}
+#setCard summary{font-weight:700;font-size:18px;cursor:pointer;color:#a0704a}
+#setCard[open] summary{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -106,6 +108,21 @@ body{background:var(--bg)}
       <p class="sub" id="homeSub">Buổi số 1. Mở lên, bấm một nút, rồi nghe và nói.</p>
     </div>
   </div>
+  <details class="card" id="setCard">
+    <summary>Cài đặt: khóa API, giọng đọc, nhật ký</summary>
+    <p class="sub">Khóa chỉ lưu trên máy này, không gửi đi đâu ngoài Anthropic và Google.</p>
+    <p><label for="kClaude">Khóa API Claude (bắt buộc, để chấm và đóng vai)</label><br><input id="kClaude" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
+    <p><label for="vSel">Giọng đọc</label><br>
+      <select id="vSel" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></select></p>
+    <div class="row"><label for="vRate">Tốc độ đọc</label>
+      <select id="vRate" style="padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"><option value="0.85">Chậm</option><option value="0.95">Vừa</option><option value="1.08">Nhanh</option></select>
+      <button class="chip" id="bTry">Nghe thử</button></div>
+    <p class="sub">Mặc định app đọc bằng giọng tiếng Việt có sẵn của máy, không cần khóa nào. Máy có nhiều giọng tiếng Việt thì chọn ở đây.</p>
+    <p><label for="kGemini">Khóa Gemini của Google AI Studio (chỉ cần khi anh chọn giọng Gemini ở trên)</label><br><input id="kGemini" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
+    <p class="sub" id="keyNote"></p>
+    <p class="sub" id="usageLine"></p>
+    <div class="row"><button class="chip" id="bExport">Chép nhật ký các buổi tập</button><span class="sub" id="exportMsg"></span></div>
+  </details>
   <section class="card">
     <h2>Bài học hôm nay</h2>
     <p class="lesson-title" id="homeLesson"></p>
@@ -123,20 +140,6 @@ body{background:var(--bg)}
     <h2>Các chặng</h2>
     <table id="planTbl"></table>
   </section>
-  <section class="card">
-    <h2>Cài đặt một lần</h2>
-    <p class="sub">Khóa chỉ lưu trên máy này, không gửi đi đâu ngoài Anthropic và Google.</p>
-    <p><label for="kClaude">Khóa API Claude (bắt buộc, để chấm và đóng vai)</label><br><input id="kClaude" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
-    <p><label for="vSel">Giọng đọc</label><br>
-      <select id="vSel" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></select></p>
-    <div class="row"><label for="vRate">Tốc độ đọc</label>
-      <select id="vRate" style="padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"><option value="0.85">Chậm</option><option value="0.95">Vừa</option><option value="1.08">Nhanh</option></select>
-      <button class="chip" id="bTry">Nghe thử</button></div>
-    <p class="sub">Mặc định app đọc bằng giọng tiếng Việt có sẵn của máy, không cần khóa nào. Máy có nhiều giọng tiếng Việt thì chọn ở đây.</p>
-    <p><label for="kGemini">Khóa Gemini của Google AI Studio (chỉ cần khi anh chọn giọng Gemini ở trên)</label><br><input id="kGemini" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
-    <p class="sub" id="usageLine"></p>
-    <div class="row"><button class="chip" id="bExport">Chép nhật ký các buổi tập</button><span class="sub" id="exportMsg"></span></div>
-  </section>
   <div class="row">
     <span class="pill" id="pSample">Claude trong app: đang kiểm</span>
     <span class="pill" id="pTts">Đọc to: đang kiểm</span>
@@ -144,6 +147,7 @@ body{background:var(--bg)}
     <span class="pill" id="pDb">Lưu nhật ký: đang kiểm</span>
   </div>
   <button id="startBtn">Bắt đầu buổi tập</button>
+  <p class="sub" id="ver"></p>
   <p class="sub">Trong buổi tập anh nói được các lệnh: <b>bỏ qua</b>, <b>nhắc lại</b>, <b>qua chặng</b>, <b>tạm nghỉ</b>, <b>kết thúc buổi</b>.</p>
 </main>
 
@@ -517,8 +521,14 @@ async function finish(r,avg){
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
   const kc=$("kClaude"),kg=$("kGemini");kc.value=LT.ckey();kg.value=LT.gkey();
-  kc.addEventListener("change",()=>{LT.set("lt_ckey",kc.value.trim());$("startBtn").textContent="Bắt đầu buổi tập";});
-  kg.addEventListener("change",()=>{LT.set("lt_gkey",kg.value.trim());fillVoices();pillTts();});
+  const keyNote=()=>{const k=LT.ckey();let ok=false;try{localStorage.setItem("lt_probe","1");ok=localStorage.getItem("lt_probe")==="1";}catch(e){}
+    $("keyNote").textContent=!ok?"Trình duyệt đang không cho lưu (có thể anh đang mở tab Riêng tư). Khóa sẽ mất khi đóng trang.":k?("Đã lưu khóa Claude trên máy này (kết thúc bằng "+k.slice(-4)+")."):"Chưa có khóa Claude.";
+    $("setCard").querySelector("summary").textContent="Cài đặt: khóa API "+(k?"(đã lưu)":"(chưa có)")+", giọng đọc, nhật ký";
+    $("setCard").open=$("setCard").open||!k;};
+  const saveC=()=>{LT.set("lt_ckey",kc.value.trim());$("startBtn").textContent="Bắt đầu buổi tập";keyNote();};
+  ["input","change","paste","blur"].forEach(ev=>kc.addEventListener(ev,()=>setTimeout(saveC,0)));
+  keyNote();$("ver").textContent="Bản cập nhật: 03/12 lúc 20:10";
+  ["input","change","paste","blur"].forEach(ev=>kg.addEventListener(ev,()=>setTimeout(()=>{LT.set("lt_gkey",kg.value.trim());fillVoices();pillTts();},0)));
   const vs=$("vSel"),vr=$("vRate");vr.value=LT.get("lt_rate")||"0.95";
   function fillVoices(){const cur=LT.get("lt_voice");vs.textContent="";const add=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;vs.append(o);};
     add("","Tự động: giọng tiếng Việt tốt nhất của máy");viVoices().forEach(v=>add(v.name,"Giọng của máy: "+v.name));if(LT.gkey())add("__gemini","Giọng Gemini (cần khóa, tốn phí riêng)");
