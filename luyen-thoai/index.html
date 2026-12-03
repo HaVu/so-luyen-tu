@@ -117,7 +117,7 @@ body{background:var(--bg)}
     <div class="row"><label for="vRate">Tốc độ đọc</label>
       <select id="vRate" style="padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"><option value="0.85">Chậm</option><option value="0.95">Vừa</option><option value="1.08">Nhanh</option></select>
       <button class="chip" id="bTry">Nghe thử</button></div>
-    <p class="sub">Mặc định app đọc bằng giọng tiếng Việt có sẵn của máy, không cần khóa nào. Máy có nhiều giọng tiếng Việt thì chọn ở đây.</p>
+    <p class="sub">Để ở lựa chọn đầu tiên thì app đọc bằng đúng giọng tiếng Việt anh đã chọn trong Cài đặt của iPad. Giọng anh tải thêm thường không hiện tên ở đây, nhưng vẫn được dùng qua lựa chọn đầu tiên.</p>
     <p><label for="kGemini">Khóa Gemini của Google AI Studio (chỉ cần khi anh chọn giọng Gemini ở trên)</label><br><input id="kGemini" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit"></p>
     <p class="sub" id="keyNote"></p>
     <p class="sub" id="usageLine"></p>
@@ -363,7 +363,7 @@ let synthOK=("speechSynthesis" in window)&&(typeof SpeechSynthesisUtterance!=="u
 function synthSpeak(lines){return new Promise(res=>{
   const texts=lines.filter(l=>l.text).map(l=>String(l.text));if(!texts.length)return res();
   const my=++synthRun;let i=0,wd=null,vi=null;
-  vi=pickVoice();
+  vi=(typeof pickVoice==="function")?pickVoice():null;
   const done=()=>{clearTimeout(wd);res();};
   const next=()=>{clearTimeout(wd);if(i>=texts.length||paused||my!==synthRun)return done();
     const txt=texts[i++];let started=false;
@@ -373,7 +373,7 @@ function synthSpeak(lines){return new Promise(res=>{
     wd=setTimeout(()=>{if(!started){synthOK=false;pillTts();try{speechSynthesis.cancel();}catch(e){}done();}else{wd=setTimeout(next,6000+txt.length*110);}},3500);};
   next();});}
 function viVoices(){let vs=[];try{vs=speechSynthesis.getVoices()||[];}catch(e){}return vs.filter(v=>/^vi/i.test(v.lang));}
-function pickVoice(){const vs=viVoices(),want=(window.LT&&LT.get("lt_voice"))||"";return vs.find(v=>v.name===want)||vs.find(v=>/premium|cao cấp/i.test(v.name))||vs.find(v=>/enhanced|nâng cao/i.test(v.name))||vs[0]||null;}
+function pickVoice(){const want=(window.LT&&LT.get("lt_voice"))||"";if(!want||want==="__gemini")return null;return viVoices().find(v=>v.name===want)||null;}
 function stopSpeak(){window.LT&&LT.stopAudio();try{tts&&tts.stop();}catch(e){}synthRun++;try{synthOK&&speechSynthesis.cancel();}catch(e){}}
 function canSpeak(){return !!tts||synthOK||!!(window.LT&&LT.gkey()&&LT.get("lt_voice")==="__gemini");}
 function pillTts(){const e=$("pTts");if(window.LT&&LT.gkey()&&LT.get("lt_voice")==="__gemini"){e.textContent="Đọc to: giọng Gemini";e.className="pill on";}else if(tts){e.textContent="Đọc to: có";e.className="pill on";}else if(synthOK){e.textContent="Đọc to: giọng của máy";e.className="pill on";}else{e.textContent="Đọc to: không";e.className="pill off";}}
@@ -518,8 +518,16 @@ async function finish(r,avg){
   $("doneSave").textContent=(ok?(window.LT?"Đã lưu nhật ký trên máy này. ":"Đã lưu nhật ký buổi tập. "):"Chưa lưu được nhật ký lên máy chủ, mới lưu tạm trên thiết bị này. ")+(enough?"Lần sau mở app sẽ sang bài kế.":"Buổi này quá ngắn nên lần sau vẫn học lại bài hôm nay.");
 }
 
+/* ---------- Tiếng nút bấm ---------- */
+let actx=null;
+function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();const t=actx.currentTime;
+  const notes=kind==="start"?[[523,0],[659,.08],[784,.16]]:kind==="end"?[[659,0],[494,.1]]:kind==="back"?[[440,0]]:[[640,0]];
+  notes.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*.62,t+d+.1);
+    g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.16);});}catch(e){}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,summary");if(!b)return;sfx(b.id==="startBtn"?"start":b.id==="bEnd"?"end":b.id==="bHome"?"back":"pop");},true);
 /* ---------- Cài đặt (bản web riêng) ---------- */
 if(window.LT){
+  if(LT.get("lt_v")!=="2"){if(LT.get("lt_voice")!=="__gemini")LT.set("lt_voice","");LT.set("lt_v","2");}
   const kc=$("kClaude"),kg=$("kGemini");kc.value=LT.ckey();kg.value=LT.gkey();
   const keyNote=()=>{const k=LT.ckey();let ok=false;try{localStorage.setItem("lt_probe","1");ok=localStorage.getItem("lt_probe")==="1";}catch(e){}
     $("keyNote").textContent=!ok?"Trình duyệt đang không cho lưu (có thể anh đang mở tab Riêng tư). Khóa sẽ mất khi đóng trang.":k?("Đã lưu khóa Claude trên máy này (kết thúc bằng "+k.slice(-4)+")."):"Chưa có khóa Claude.";
@@ -527,11 +535,11 @@ if(window.LT){
     $("setCard").open=$("setCard").open||!k;};
   const saveC=()=>{LT.set("lt_ckey",kc.value.trim());$("startBtn").textContent="Bắt đầu buổi tập";keyNote();};
   ["input","change","paste","blur"].forEach(ev=>kc.addEventListener(ev,()=>setTimeout(saveC,0)));
-  keyNote();$("ver").textContent="Bản cập nhật: 03/12 lúc 20:10";
+  keyNote();$("ver").textContent="Bản cập nhật: 03/12 lúc 20:25";
   ["input","change","paste","blur"].forEach(ev=>kg.addEventListener(ev,()=>setTimeout(()=>{LT.set("lt_gkey",kg.value.trim());fillVoices();pillTts();},0)));
   const vs=$("vSel"),vr=$("vRate");vr.value=LT.get("lt_rate")||"0.95";
   function fillVoices(){const cur=LT.get("lt_voice");vs.textContent="";const add=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;vs.append(o);};
-    add("","Tự động: giọng tiếng Việt tốt nhất của máy");viVoices().forEach(v=>add(v.name,"Giọng của máy: "+v.name));if(LT.gkey())add("__gemini","Giọng Gemini (cần khóa, tốn phí riêng)");
+    add("","Giọng tiếng Việt anh đặt trong Cài đặt của iPad (nên chọn)");viVoices().forEach(v=>add(v.name,"Ép dùng giọng: "+v.name));if(LT.gkey())add("__gemini","Giọng Gemini (cần khóa, tốn phí riêng)");
     vs.value=[...vs.options].some(o=>o.value===cur)?cur:"";}
   fillVoices();try{speechSynthesis.addEventListener("voiceschanged",fillVoices);}catch(e){}setTimeout(fillVoices,800);
   vs.addEventListener("change",()=>{LT.set("lt_voice",vs.value);pillTts();});
